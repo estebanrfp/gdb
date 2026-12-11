@@ -371,7 +371,7 @@ The private key must survive page reloads without being stored in the clear. Gen
 
 ### 8.2 The secret and the derived key
 
-The wrapping secret is the **32-byte PRF output** the authenticator returns for the fixed salt. If the platform does not evaluate PRF at creation but reports it enabled, one assertion is performed to obtain it. An authenticator that yields no PRF secret is **refused**: nothing is stored, the call returns `null`, and the session stays a mnemonic session (§8.5). The library never substitutes a secret the disk could hold.
+The wrapping secret is the **32-byte PRF output** the authenticator returns for the fixed salt. If the platform does not evaluate PRF at creation but reports it enabled, one assertion is performed to obtain it. An authenticator that yields no PRF secret is **refused**: nothing is stored, the call returns `null`, and no session is left open: the phrase signs in again (§8.5). The library never substitutes a secret the disk could hold.
 
 ```
 wrapKey = HKDF-SHA-256( ikm = PRF secret,
