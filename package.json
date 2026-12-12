@@ -13,6 +13,7 @@
   "scripts": {
     "build": "bun esbun.js",
     "dev": "bun run --watch",
+    "lint": "eslint .",
     "test": "bash tests/run.sh",
     "test:types": "bunx --package typescript tsc -p tests/types",
     "test:vectors": "node tests/vectors/verify.mjs",

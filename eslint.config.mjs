@@ -1,7 +1,8 @@
 export default [
+  { ignores: ['dist/'] }, // the built bundles
   {
     languageOptions: {
-      ecmaVersion: 11,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
         Atomics: 'readonly',

@@ -38,7 +38,7 @@ const attempt = async (fn) => { try { return await fn() } catch (e) { return `th
 
 // ── bytes ──
 const bytes = (h) => Uint8Array.from((h.startsWith("0x") ? h.slice(2) : h).match(/../g) ?? [], (b) => parseInt(b, 16))
-const hex = (u8) => "0x" + Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("")
+const hex = (u8) => `0x${Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("")}`
 const utf8 = (s) => new TextEncoder().encode(s)
 const cat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length } return out }
 
@@ -48,7 +48,7 @@ const canonical = (v) => JSON.stringify(sortKeys(v))
 const eq = (a, b) => canonical(a) === canonical(b)
 
 // §3.2 — address = EIP55(last 20 bytes of keccak256(uncompressed public key without 0x04)).
-const eip55 = (lower40) => { const h = hex(keccak_256(utf8(lower40))).slice(2); return "0x" + [...lower40].map((c, i) => parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join("") }
+const eip55 = (lower40) => { const h = hex(keccak_256(utf8(lower40))).slice(2); return `0x${[...lower40].map((c, i) => parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join("")}` }
 const parseAddress = (a) => { if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new Error("not an address"); const n = eip55(a.slice(2).toLowerCase()); if (a !== a.toLowerCase() && a !== a.toUpperCase().replace("0X", "0x") && a !== n) throw new Error("bad checksum"); return n }
 const addressOf = (pub) => eip55(hex(keccak_256(secp256k1.ProjectivePoint.fromHex(pub).toRawBytes(false).slice(1)).slice(-20)).slice(2))
 
