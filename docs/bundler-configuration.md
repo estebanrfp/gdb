@@ -4,7 +4,7 @@ GenosDB uses dynamic imports with `import.meta.url` for loading optional modules
 
 ## Zero Runtime Dependencies
 
-GenosDB publishes a **self-contained bundle**: the npm package ships only the pre-built `dist/` files, with every build-time library (`ethers`, `pako`, `@msgpack/msgpack`, and the internal GenosRTC module) **inlined at build time**. Installing GenosDB therefore pulls **no transitive npm dependencies**:
+GenosDB publishes a **self-contained bundle**: the npm package ships only the pre-built `dist/` files, with every build-time library (`ethers` and the internal GenosRTC module) **inlined at build time**. Installing GenosDB therefore pulls **no transitive npm dependencies**:
 
 ```bash
 npm install genosdb   # 0 dependencies added

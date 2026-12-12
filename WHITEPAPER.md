@@ -22,7 +22,7 @@ GenosDB’s architecture is modular and optimized for browser environments, inte
 
 ### 2.1 Core Components
 
--   **GDB (Graph Database Engine)**: A lightweight engine supporting CRUD operations (`put`, `get`, `link`, `map`, `remove`, `clear`) and recursive graph traversal via the `$edge` operator. It uses MessagePack for serialization and Gzip (via `pako`) for compression, minimizing network and storage overhead.
+-   **GDB (Graph Database Engine)**: A lightweight engine supporting CRUD operations (`put`, `get`, `link`, `map`, `remove`, `clear`) and recursive graph traversal via the `$edge` operator. It uses MessagePack for serialization and DEFLATE (the browser's own `CompressionStream`) for compression, minimizing network and storage overhead.
 -   **GenosRTC**: A P2P streaming module built on WebRTC, enabling real-time data, audio, and video transfers through named data channels. It uses Nostr relays for peer discovery.
 -   **Security Module (SM)**: Implements RBAC with hierarchical roles (`guest`, `user`, `manager`, `admin`, `superadmin`) and WebAuthn for passwordless authentication, plus optional node-level ACLs and a rule-based Governance engine. Operations are cryptographically signed and verified, and per-node ACL / role checks are enforced against malicious peers — not just the honest client.
 -   **Oplog**: A persistent operation log, supporting delta synchronization with a configurable window. It ensures efficient P2P sync by sharing recent changes.
@@ -32,7 +32,7 @@ GenosDB’s architecture is modular and optimized for browser environments, inte
 ### 2.2 Data Pipeline
 
 1.  **Serialization**: Data is serialized using MessagePack for compact representation.
-2.  **Compression**: Gzip (`pako`) compresses serialized data for efficient P2P transfer.
+2.  **Compression**: DEFLATE, through the browser's own streams, compresses serialized data for storage and for P2P transfer.
 3.  **Networking**: WebRTC handles P2P communication, with Nostr relays for peer discovery and optional TURN servers for NAT traversal. An optional **Fallback Server** can anchor a room with always-on availability and even host its signaling.
 4.  **Persistence**: OPFS stores graph data and indexes, with `BroadcastChannel` ensuring cross-tab consistency.
 5.  **Conflict Resolution**: Per-node last-write-wins with HLCs (capped at a 2-hour drift limit) and a deterministic tie-break ensure the same state on every peer.

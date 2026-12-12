@@ -27,9 +27,9 @@ For peers that are frequently communicating, transmitting the entire graph for m
 3.  **Digest Gate & Delta:** The receiving peer first compares the incoming digest against its own — **matching digests prove both states identical, and nothing is sent back**. On a mismatch it answers with its recent operation window (a scalar timestamp cannot prove what a peer *holds*, so the receiver's per-op HLC merge discards whatever it already knows).
     *   **Hydration:** Since the Oplog only stores minimal metadata for efficiency, the peer then "hydrates" any `upsert` operations in the delta set. It fetches the full, current `value` of the corresponding node from its main graph and attaches it to the operation. This ensures the delta is a self-contained, complete set of changes.
 
-4.  **Minimal & Compressed Transfer:** This array of hydrated delta operations is serialized using **MessagePack** and compressed with **pako (deflate)**. This minimal binary payload is then sent to the requesting peer inside a `deltaSync` message.
+4.  **Minimal & Compressed Transfer:** This array of hydrated delta operations is sent to the requesting peer inside a `deltaSync` message. The transport compresses any message of 512 bytes or more with the browser's own DEFLATE streams before it goes out.
 
-5.  **Efficient Application:** The receiving peer decompresses the payload and applies the batch of operations, rapidly bringing its graph state up to date with minimal bandwidth and processing overhead.
+5.  **Efficient Application:** The receiving peer applies the batch of operations, rapidly bringing its graph state up to date with minimal bandwidth and processing overhead.
 
 This delta-first approach ensures that active peers remain synchronized in near real-time, making GDB ideal for highly interactive and collaborative applications.
 

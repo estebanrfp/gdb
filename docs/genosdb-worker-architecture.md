@@ -38,7 +38,7 @@ Robustness is built into the worker's design to handle unexpected failures grace
 
 ### 2.4. True Asynchronous, Non-Blocking I/O
 
-By operating entirely within a Web Worker, all file system interactions occur on a separate background thread. This architectural choice is fundamental to the user experience of any application built on GenosDB. Intensive operations, such as serializing and persisting a large graph state, will never block or freeze the main UI thread. This ensures the application remains fluid, responsive, and interactive at all times.
+By operating entirely within a Web Worker, all file system interactions occur on a separate background thread. This architectural choice is fundamental to the user experience of any application built on GenosDB. Serializing and compressing a large graph state runs on the main thread, once per coalesced save; reading and writing it never blocks or freezes the main UI thread. This ensures the application remains fluid, responsive, and interactive at all times.
 
 ## 3. Role and Impact within the GenosDB Ecosystem
 

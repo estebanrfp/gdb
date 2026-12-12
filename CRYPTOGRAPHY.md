@@ -35,7 +35,7 @@ Two things this document does not do: it does not claim the implementation is fr
 
 | Purpose | Primitive | Parameters | Library |
 |---|---|---|---|
-| Identity keys | secp256k1 | 32-byte private key, 33-byte compressed public key | ethers 6.15 (`@noble/curves` underneath) |
+| Identity keys | secp256k1 | 32-byte private key, 33-byte compressed public key | ethers 6.17 (`@noble/curves` underneath) |
 | Address | keccak256 | last 20 bytes of `keccak256(uncompressed pubkey minus 0x04)`, EIP-55 checksum | ethers |
 | Operation signatures | ECDSA over secp256k1, EIP-191 (`personal_sign`) | 65-byte `r‖s‖v`, public-key recovery | ethers `signMessage` / `verifyMessage` |
 | Message hash | keccak256 | `"\x19Ethereum Signed Message:\n" ‖ len ‖ message` | ethers `hashMessage` |
@@ -50,7 +50,7 @@ Two things this document does not do: it does not claim the implementation is fr
 | Topic derivation | SHA-1 | identifier only, not a security function | Web Crypto |
 | Topology placement | FNV-style 32-bit hash | **not cryptographic** — see §9.6 | inline |
 | Randomness | `crypto.getRandomValues` | all keys, IVs, challenges, peer ids | Web Crypto |
-| Serialization before encryption | MessagePack, then DEFLATE | | `@msgpack/msgpack`, `pako` |
+| Serialization before encryption | MessagePack, then DEFLATE | zlib container (RFC 1950) | the engine's own codec, `CompressionStream` |
 
 Every cryptographic operation runs in the browser's Web Crypto API or in `@noble/curves`. GenosDB ships **no** cryptographic implementation of its own.
 
@@ -584,7 +584,7 @@ grep -c 'authenticatorAttachment:"platform"'        sm.min.js
 grep -c 'AES-GCM'                                   genosrtc.min.js
 grep -c 'iterations:1e5'                            genosrtc.min.js  # §9.4 password path
 grep -c '"SHA-1"'                                   genosrtc.min.js  # §9.3 topics
-grep -c 'getSharedSecret'                           genosrtc.min.js  # secp256k1 (noble)
+grep -c 'BIP0340/challenge'                         genosrtc.min.js  # §9.2 Schnorr, BIP-340 (noble)
 grep -c 'created_at'                                genosrtc.min.js  # §9.2 NIP-01
 grep -c '"REQ"'                                     genosrtc.min.js
 grep -c 'wss://'                                    genosrtc.min.js
@@ -597,7 +597,7 @@ grep -c 'gdb_oplog_'                                gdb.min.js
 
 A reader who wants to go further can pretty-print any of these files (`npx prettier --parser babel sm.min.js`) and follow the same identifiers this document uses.
 
-The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vectors/`](tests/vectors/) carries the cryptographic subset of the conformance vectors the native port replays, produced by executing the reference engine with public test keys: canonical forms, signatures, verification verdicts, key envelopes, a sealed record, self-encrypted fields, signed values and clock sequences. `node tests/vectors/verify.mjs` (Node 20 or later; `npm install` in a clone, or `@noble/curves`, `@noble/hashes` and `@msgpack/msgpack` beside the folder) re-derives every one of them from this document alone — WebCrypto, `@noble/curves`, `@noble/hashes`, `@msgpack/msgpack`, no GenosDB code — prints one line per check and exits non-zero on the first byte that differs; `meta.json` pins the SHA-256 of the three bundle files the vectors were extracted beside, and `--dist <dir>` binds an extracted tarball's `dist/` to them. [`tests/vectors/verify.html`](https://estebanrfp.github.io/gdb/tests/vectors/verify.html) drives the published bundle itself through its public API over the same vectors, in the browser, with nothing to install.
+The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vectors/`](tests/vectors/) carries the cryptographic subset of the conformance vectors the native port replays, produced by executing the reference engine with public test keys: canonical forms, signatures, verification verdicts, key envelopes, a sealed record, self-encrypted fields, signed values and clock sequences. `node tests/vectors/verify.mjs` (Node 20 or later; `npm install` in a clone, or `@noble/curves` and `@noble/hashes` beside the folder) re-derives every one of them from this document alone — WebCrypto, `@noble/curves`, `@noble/hashes`, a MessagePack reader of its own, no GenosDB code — prints one line per check and exits non-zero on the first byte that differs; `meta.json` pins the SHA-256 of the three bundle files the vectors were extracted beside, and `--dist <dir>` binds an extracted tarball's `dist/` to them. [`tests/vectors/verify.html`](https://estebanrfp.github.io/gdb/tests/vectors/verify.html) drives the published bundle itself through its public API over the same vectors, in the browser, with nothing to install.
 
 ---
 
@@ -610,3 +610,4 @@ The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vec
 | 2026-09-16 | 0.36.0 | §13: conformance vectors under `tests/vectors/` with an independent verifier and the bundle's SHA-256 pinned; §4.1, §4.3, §5.1, §6.1, §6.5, §7.2, §7.3 state what the vectors made explicit. |
 | 2026-09-20 | 0.36.1 | §5.5: a non-owner's write keeps the owner's policy (`owner`, `collaborators`, `_meta.keys`); the subject never carries `priority`; an existing un-owned node takes an owner only from a role that could delete it. |
 | 2026-11-11 | 0.37.0 | §7: with a scope a peer replicates the parts of the graph it chooses to be in, and any peer may be in any part; replication stays outside the security model. |
+| 2026-12-12 | 0.38.0 | §2: MessagePack is written by the engine's own codec and compressed by the browser's `CompressionStream`, the formats unchanged; ethers 6.17. §8.2: a passkey that is refused or cancelled leaves no session open. §13: the verifier reads MessagePack on its own, and the transport is checked by its BIP-340 tag. |

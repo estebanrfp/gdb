@@ -20,13 +20,13 @@ For detailed architecture: See docs/genosdb-features.md (features overview), doc
 - **Modules**: ES6 imports/exports; no classes, prefer factory functions (e.g., room.js exports a function).
 - **Data Structures**: Use Maps for peers/actions (e.g., `peers = new Map()` in room.js).
 - **WebRTC Handling**: Polyfill RTCPeerConnection for Node (webrtc-polyfill); chunk large data (16KB chunks in room.js).
-- **Serialization**: MessagePack via @msgpack/msgpack; compress with Pako.
+- **Serialization**: MessagePack via the engine's own codec (`lib/components/msgpack.js`); compress with the platform's CompressionStream.
 - **Nostr Signaling**: List of relays in nostr.js; use for peer discovery/announce.
 - **Error Handling**: Custom mkErr in helpers.js; retry logic with SEND_RETRY_LIMIT.
 - **Security**: WebAuthn for auth; RBAC/ACLs in SM module.
 
 ## Integration Points
-- **External Deps**: ethers for crypto, pako for compression.
+- **External Deps**: ethers for crypto; compression is the platform's own (CompressionStream).
 - **Cross-Component**: GenosRTC integrates via rtc: true in gdb init; sync uses BroadcastChannel locally.
 - **Examples**: See examples/ for HTML demos (e.g., chat.html uses joinRoom from GenosRTC).
 

@@ -2,8 +2,8 @@
   "meta": {
     "generator": "tools/extract-sm-payload.mjs",
     "reference": {
-      "genosdb": "0a76ca08987ecebb333ca7dfd84f818bbd815f3c",
-      "genossrv": "bd18178ef918c227823ae606d3a64fb4288f2832"
+      "genosdb": "bd4b7c5311ba09c2a4ecf1477e8740d1b2349b45",
+      "genossrv": "54fd52686b48740a581de4c193c8a6e5b0226221"
     },
     "notes": "encryptDataForCurrentUser / decryptDataForCurrentUser — the field-level self-encryption the port exposes as gdb_sm_encrypt/gdb_sm_decrypt — executed from the browser SM. AES-GCM uses a random IV, so ciphertexts are NOT reproducible: the byte-exact claim is the DERIVED KEY, and the compatibility claim is that the native port opens ciphertexts the reference produced (and refuses what it refuses). Native→browser is a live claim and belongs in the harness, not here. Note the traps: the key is HKDF-SHA-256 of the RAW private key bytes with an empty salt and the purpose \"genosdb/self-encrypt/v3\" as info (genosdb 0.36.0 — no PBKDF2 anywhere in this path); the pipeline is msgpack→deflate→encrypt (inverting it yields data the browser cannot open); and the type tag is the literal \"aes-gcm-self-ssm-v3\" — the earlier v2 is refused by its tag."
   },
@@ -26,9 +26,9 @@
     {
       "label": "a string",
       "plaintext": "hello from the browser",
-      "encrypted_string": "{\"iv\":\"0x6fc4de12a41c15a413e6f99b\",\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x6fc4de12a41c15a413e6f99b",
-      "ciphertext": "0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c",
+      "encrypted_string": "{\"iv\":\"0xfbfaad66891fa323f52eeae2\",\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0xfbfaad66891fa323f52eeae2",
+      "ciphertext": "0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
@@ -41,25 +41,25 @@
         ],
         "n": 42
       },
-      "encrypted_string": "{\"iv\":\"0x7cde77a6ffbccc0f2784d158\",\"encrypted\":\"0x2b62b723dfcbad7295a35c0e2102622529306fc5c4cc5dd465de1d0bef070ae085724b08cb81eafc1d64720df0707b4ce92836cf\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x7cde77a6ffbccc0f2784d158",
-      "ciphertext": "0x2b62b723dfcbad7295a35c0e2102622529306fc5c4cc5dd465de1d0bef070ae085724b08cb81eafc1d64720df0707b4ce92836cf",
+      "encrypted_string": "{\"iv\":\"0x3f4b40cd557b5852df33f397\",\"encrypted\":\"0x5b74af3bc7df2b835de2bc4338e8998cdaebc293ec1d656514c6c5db9434ba88de1d2298a3e6943406aaa0f22db33fa12cbedf32\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0x3f4b40cd557b5852df33f397",
+      "ciphertext": "0x5b74af3bc7df2b835de2bc4338e8998cdaebc293ec1d656514c6c5db9434ba88de1d2298a3e6943406aaa0f22db33fa12cbedf32",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
       "label": "a number",
       "plaintext": 1234.5,
-      "encrypted_string": "{\"iv\":\"0x5ba3dff3e6a31c9b192044c1\",\"encrypted\":\"0x7aed95d03561da48d8b96779f422f44fd72cf6938d97987e8b48a3768c26\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x5ba3dff3e6a31c9b192044c1",
-      "ciphertext": "0x7aed95d03561da48d8b96779f422f44fd72cf6938d97987e8b48a3768c26",
+      "encrypted_string": "{\"iv\":\"0xbffc3212f84e64119c76f8e2\",\"encrypted\":\"0x40b883f3ce196834cb87940ace214c996d23838188ae842e705d1a127e2a\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0xbffc3212f84e64119c76f8e2",
+      "ciphertext": "0x40b883f3ce196834cb87940ace214c996d23838188ae842e705d1a127e2a",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
       "label": "null",
       "plaintext": null,
-      "encrypted_string": "{\"iv\":\"0x0e4e728a0ade0a9608e66124\",\"encrypted\":\"0xd95ad14a8069535d0f2db97110beab1066e7047d03633ad73f\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x0e4e728a0ade0a9608e66124",
-      "ciphertext": "0xd95ad14a8069535d0f2db97110beab1066e7047d03633ad73f",
+      "encrypted_string": "{\"iv\":\"0xe6f618fe6c0f38f99bbb4783\",\"encrypted\":\"0x80f7e0950d358819e64e730be36c8491925243e9cab5898446\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0xe6f618fe6c0f38f99bbb4783",
+      "ciphertext": "0x80f7e0950d358819e64e730be36c8491925243e9cab5898446",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
@@ -71,9 +71,9 @@
           "three": true
         }
       ],
-      "encrypted_string": "{\"iv\":\"0x1a78ff3ec8834335907c7a89\",\"encrypted\":\"0xd9ad5ee0e662e1383c619c167b7a21ad2c6c1c9e9ba89391bb2bc2c1a697261fd59a5d6daf18\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x1a78ff3ec8834335907c7a89",
-      "ciphertext": "0xd9ad5ee0e662e1383c619c167b7a21ad2c6c1c9e9ba89391bb2bc2c1a697261fd59a5d6daf18",
+      "encrypted_string": "{\"iv\":\"0xe22694564d066f1d604fd68e\",\"encrypted\":\"0x37883ac403b3239a2b659613278deef5189d9df47801292e2ff936c2caf651dd232bbe3d70da\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0xe22694564d066f1d604fd68e",
+      "ciphertext": "0x37883ac403b3239a2b659613278deef5189d9df47801292e2ff936c2caf651dd232bbe3d70da",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
@@ -81,9 +81,9 @@
       "plaintext": {
         "text": "ñandú 🛡️ 日本語"
       },
-      "encrypted_string": "{\"iv\":\"0xc58fc55b25eac39f091b248b\",\"encrypted\":\"0xa4b853767b555d7bd7e65c2e9d7b4edb8282dfcce2da0135a1c9aca29a6393d3901286a5b4574fe1ca60f083fb95400fa92e4064b43afba2b17ccc\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0xc58fc55b25eac39f091b248b",
-      "ciphertext": "0xa4b853767b555d7bd7e65c2e9d7b4edb8282dfcce2da0135a1c9aca29a6393d3901286a5b4574fe1ca60f083fb95400fa92e4064b43afba2b17ccc",
+      "encrypted_string": "{\"iv\":\"0x9f39337ea49f148ed17b15cd\",\"encrypted\":\"0x9b120493ca4c0063777df2bff70f5202f499d9f4f738f48aa7cdbdc441caac8c6ad51c03767dec0f58fcd869deb0f50c852bd16ef6b08c17d7f988\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0x9f39337ea49f148ed17b15cd",
+      "ciphertext": "0x9b120493ca4c0063777df2bff70f5202f499d9f4f738f48aa7cdbdc441caac8c6ad51c03767dec0f58fcd869deb0f50c852bd16ef6b08c17d7f988",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
@@ -101,9 +101,9 @@
           }
         }
       },
-      "encrypted_string": "{\"iv\":\"0x1a5d86fb8c356dcbcd09ebaf\",\"encrypted\":\"0x2983362dbd81de863fa4cd33ee1207fbeff3db1779e3666232ebcb45a026eb4be4dc2c1482d8514d\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x1a5d86fb8c356dcbcd09ebaf",
-      "ciphertext": "0x2983362dbd81de863fa4cd33ee1207fbeff3db1779e3666232ebcb45a026eb4be4dc2c1482d8514d",
+      "encrypted_string": "{\"iv\":\"0x24b9855112cd8c95cb6a46e1\",\"encrypted\":\"0x71f3ef37a29dab784086a5fd2bd5d0bba70763b13b6e19ad9b6ae250dcc7f659a90f3887040d9c9d\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0x24b9855112cd8c95cb6a46e1",
+      "ciphertext": "0x71f3ef37a29dab784086a5fd2bd5d0bba70763b13b6e19ad9b6ae250dcc7f659a90f3887040d9c9d",
       "type": "aes-gcm-self-ssm-v3"
     },
     {
@@ -313,9 +313,9 @@
           199
         ]
       },
-      "encrypted_string": "{\"iv\":\"0x562142be40efe696863874dc\",\"encrypted\":\"0x59fbeb83e9bd0b125f2e01c26cb939b562efe9a09427f51c2958d09095b3dba5823c3861717fe4ce7c6065efc817a3eb9993cad27836dd7b35270ca7ff22c0254b09b271d96eb83e6ba5a12424774d8840898135e943a1be61f997c09769e2b951d2e9bc3437ef66ade827b3a5205bb89f5f7a1584fe99c4c57447a47076d1743b8e0c1c6874a369ba0a51b137ac28aad1fba58ab4823a078f3bba861c0830cef9192ed2a93aec19ff96ad757fc93b8e35649e034da3a8858fe2b75e43a46560ddbe98773b799065cc9be79e4cdbcaeeaf0c0e79481be87cecc10c5454bc3f48f3126c5bb4cb3e004b3e3cdc835f27ce9603a01ec66272b8944ce54ad190769806a3c65dc307915f17e766b9e5bfc0628e3eb63866bfd6532d6948eca3ddf721ce90bd934484b46048f6ed36bd247441be4d7149d1e1ad3139f0f99bd374ce780796895ab8996385fd52dfff5a8490778e\",\"type\":\"aes-gcm-self-ssm-v3\"}",
-      "iv": "0x562142be40efe696863874dc",
-      "ciphertext": "0x59fbeb83e9bd0b125f2e01c26cb939b562efe9a09427f51c2958d09095b3dba5823c3861717fe4ce7c6065efc817a3eb9993cad27836dd7b35270ca7ff22c0254b09b271d96eb83e6ba5a12424774d8840898135e943a1be61f997c09769e2b951d2e9bc3437ef66ade827b3a5205bb89f5f7a1584fe99c4c57447a47076d1743b8e0c1c6874a369ba0a51b137ac28aad1fba58ab4823a078f3bba861c0830cef9192ed2a93aec19ff96ad757fc93b8e35649e034da3a8858fe2b75e43a46560ddbe98773b799065cc9be79e4cdbcaeeaf0c0e79481be87cecc10c5454bc3f48f3126c5bb4cb3e004b3e3cdc835f27ce9603a01ec66272b8944ce54ad190769806a3c65dc307915f17e766b9e5bfc0628e3eb63866bfd6532d6948eca3ddf721ce90bd934484b46048f6ed36bd247441be4d7149d1e1ad3139f0f99bd374ce780796895ab8996385fd52dfff5a8490778e",
+      "encrypted_string": "{\"iv\":\"0xb7673ffd7881d1ad049a6c46\",\"encrypted\":\"0x214fb116047ff5079385591f8bea9b70c1902af3cc5d6d2e3ed6e43b26787069744c3ff3cc7d311ca99cc0999cdf44f9ae8e30794bc662b6cecd4a176e44985192f4e06d17f4804e8ee1ce34c60c3e6ab8ab16bcc3474c08533a366c423b39af196d523dc6eff41de2d7bc45490d45a11ac1ca8b3e0373bb12df2313ba86df712aa56a7522614ed5006bd5ac1a3b8a8ae8496a2c2ebf0c20c786555afb9569c4d12dbd058df67a026d7efa41e351cef415ddbf76c3c483217c41827f0b75ce3bec65405a98b6a3105eab1484d78ad4738a3c3c3fa693f49ff265e8e8b7276e5e03157e4fc1527a36b89eb9c046c3998dd78e21b0eeb1dcd5013e7119d35fd01ecce8e4a496c100f2ed5c5143e5c983e6c6e6dbc59e723fbd76761bf22a2b3426064c296528c035c72d3bef66efa97c71d6c0aba032e90b8719efeac4141adf3b0a52229b413f679ebb2f44b5cd982bc911\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "iv": "0xb7673ffd7881d1ad049a6c46",
+      "ciphertext": "0x214fb116047ff5079385591f8bea9b70c1902af3cc5d6d2e3ed6e43b26787069744c3ff3cc7d311ca99cc0999cdf44f9ae8e30794bc662b6cecd4a176e44985192f4e06d17f4804e8ee1ce34c60c3e6ab8ab16bcc3474c08533a366c423b39af196d523dc6eff41de2d7bc45490d45a11ac1ca8b3e0373bb12df2313ba86df712aa56a7522614ed5006bd5ac1a3b8a8ae8496a2c2ebf0c20c786555afb9569c4d12dbd058df67a026d7efa41e351cef415ddbf76c3c483217c41827f0b75ce3bec65405a98b6a3105eab1484d78ad4738a3c3c3fa693f49ff265e8e8b7276e5e03157e4fc1527a36b89eb9c046c3998dd78e21b0eeb1dcd5013e7119d35fd01ecce8e4a496c100f2ed5c5143e5c983e6c6e6dbc59e723fbd76761bf22a2b3426064c296528c035c72d3bef66efa97c71d6c0aba032e90b8719efeac4141adf3b0a52229b413f679ebb2f44b5cd982bc911",
       "type": "aes-gcm-self-ssm-v3"
     }
   ],
@@ -327,32 +327,32 @@
     },
     {
       "label": "the earlier format tag (v2)",
-      "input": "{\"iv\":\"0x6fc4de12a41c15a413e6f99b\",\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c\",\"type\":\"aes-gcm-self-ssm-v2\"}",
+      "input": "{\"iv\":\"0xfbfaad66891fa323f52eeae2\",\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc\",\"type\":\"aes-gcm-self-ssm-v2\"}",
       "rejected": true
     },
     {
       "label": "missing type",
-      "input": "{\"iv\":\"0x6fc4de12a41c15a413e6f99b\",\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c\"}",
+      "input": "{\"iv\":\"0xfbfaad66891fa323f52eeae2\",\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc\"}",
       "rejected": true
     },
     {
       "label": "missing iv",
-      "input": "{\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "input": "{\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc\",\"type\":\"aes-gcm-self-ssm-v3\"}",
       "rejected": true
     },
     {
       "label": "missing ciphertext",
-      "input": "{\"iv\":\"0x6fc4de12a41c15a413e6f99b\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "input": "{\"iv\":\"0xfbfaad66891fa323f52eeae2\",\"type\":\"aes-gcm-self-ssm-v3\"}",
       "rejected": true
     },
     {
       "label": "tampered ciphertext (GCM tag must fail)",
-      "input": "{\"iv\":\"0x6fc4de12a41c15a413e6f99b\",\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac00\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "input": "{\"iv\":\"0xfbfaad66891fa323f52eeae2\",\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b6000\",\"type\":\"aes-gcm-self-ssm-v3\"}",
       "rejected": true
     },
     {
       "label": "tampered iv",
-      "input": "{\"iv\":\"0x6fc4de12a41c15a413e6f900\",\"encrypted\":\"0x7752e48c6b9fda48188c699f5d501c47e221f803e980cd636eb1e1166e6081df25a0a9e0d8e7d3b4cabe8c0426ac6c\",\"type\":\"aes-gcm-self-ssm-v3\"}",
+      "input": "{\"iv\":\"0xfbfaad66891fa323f52eea00\",\"encrypted\":\"0xcd9c60611ca4dca8c37ee9c1b587ba440a847da2116f7c6c483fbb8cb147766c1d6c1d5a95fb8c75589045cf5b60dc\",\"type\":\"aes-gcm-self-ssm-v3\"}",
       "rejected": true
     }
   ]

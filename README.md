@@ -73,8 +73,8 @@ Browser + GenosDB
     - **Massive Scalability:** Optional Cellular Mesh topology (`{ rtc: { cells: true } }`) enables horizontal scaling to large-scale networks by organizing peers into cells with bridge interconnections. ([GenosRTC Cells](https://github.com/estebanrfp/gdb/blob/main/docs/genosrtc-cells.md))
     - **In Parts (Scope):** `db.scope(field, values)` puts a replica in parts of the graph — the channels it follows, the lands around it — each a sync room of its own: replicas that share no part are never connected. ([Scope](https://github.com/estebanrfp/gdb/blob/main/docs/genosdb-scope.md))
 - **Optional Fallback Server (GenosSRV):** A zero-dependency superpeer (`dist/genossrv.min.js`) that keeps the room always available — durable memory, catch-up for returning peers, 24/7 governance, and optionally the room's own signaling. One file, one command, one-click deployable. ([Fallback Server](https://github.com/estebanrfp/gdb/blob/main/docs/genosdb-fallback-server.md))
-- **Optimized Data Handling:** Efficiently serializes data with MessagePack and compresses it with Pako to reduce storage footprint and network payload.
-- **Extensible & Modular:** The core is lightweight, but its capabilities can be easily extended with optional modules like the Security Manager.
+- **Optimized Data Handling:** Efficiently serializes data with the engine's own MessagePack codec and compresses it with the browser's native DEFLATE streams to reduce storage footprint and network payload.
+- **Extensible & Modular:** The core is lightweight and carries no third-party library — serialization is the engine's own code, compression the browser's — and its capabilities can be easily extended with optional modules like the Security Manager.
 
 ## Project Status
 
@@ -161,7 +161,7 @@ import { gdb } from "genosdb"
 
 For interactive, AI-assisted GenosDB documentation: 
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/estebanrfp/gdb)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask%20DeepWiki-007ec6)](https://deepwiki.com/estebanrfp/gdb)
 
 Building with an AI coding agent? Install the official GenosDB skill — the frozen API, the patterns, the security model and the testing rules, maintained in its own repository and kept in step with every release:
 
@@ -194,18 +194,18 @@ Below is a list of internal dependencies and their purposes within the project:
 
 | Dependency         | Usage                                                                                   |
 | ------------------ | ---------------------------------------------------------------------------------------|
-| `@msgpack/msgpack` | Data serialization/deserialization in MessagePack format.                              |
-| `pako`             | Data compression/decompression using gzip.                                            |
+| MessagePack        | Data serialization/deserialization, by the engine's own code.                          |
+| `CompressionStream` | Data compression/decompression (zlib), native to the browser.                        |
 | `genosrtc`         | New Internal Module for P2P synchronization for sharing changes in real-time between tabs/devices.            |
 | `BroadcastChannel` | Communication between browser tabs to notify local changes.                           |
 
 #### Additional Information
 
-- **`@msgpack/msgpack`**:  
-  This library is used to efficiently serialize and deserialize data, reducing payload sizes for storage and transmission.
+- **MessagePack**:  
+  The engine's own codec, with no dependencies: it reads and writes standard MessagePack — byte for byte what earlier releases wrote — and the Fallback Server runs the same file.
 
-- **`pako`**:  
-  Provides gzip compression to optimize data storage and network communication.
+- **`CompressionStream`**:  
+  The browser's native zlib streams compress what is stored and what is sent: nothing to download, and the same format as before.
 
 - **`GenosRTC`** (Internal Module for GenosDB) :  
   GenosRTC is the real-time communication module for GenosDB, implementing peer-to-peer connections via WebRTC with signaling over the Nostr protocol. For large-scale applications (100+ peers), GenosRTC includes an optional Cellular Mesh overlay that reduces connection complexity from O(N²) to O(N), enabling large-scale networks.

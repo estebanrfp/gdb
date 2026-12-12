@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.38.0] - 2026-12-12
+
+### Changed
+
+- **The core is a third of its size, and faster.** `gdb.min.js` goes from 94 KB to 32 KB (30 to 12 gzipped); a 20,000-node graph saves in half the time and opens in 40% less (Chrome). Serialization is now the engine's own MessagePack codec and compression the browser's `CompressionStream`, in place of `@msgpack/msgpack` and pako. The formats are the same: nothing to migrate, and earlier releases read what this one writes. Pinned by `lib/tests/msgpack` and `lib/tests/local-only`.
+- **Needs `CompressionStream`** (Chrome 80, Firefox 113, Safari 16.4), as the transport already did. Fallback Server: GenosSRV 0.12.3, on the same codec.
+- **Dependencies at their latest: `ethers` 6.17.0, `@noble/curves` 2.5.0, `werift` 0.29.4.** Same identities, keys and signatures. The bundled GenosRTC moves to 0.31.4, 3 KB smaller, and the Fallback Server lets go of a browser that left after 6 s instead of 30.
+
+### Removed
+
+- **`db.pako`**, never documented, and the reading of `deltaSync` operations compressed the way releases before 0.23.0 sent them.
+
+### Fixed
+
+- **A text of more than 200 bytes that begins with U+FEFF is read back whole.** Its first character was dropped when the graph was reopened.
+
 ## [0.37.0] - 2026-11-11
 
 ### Added

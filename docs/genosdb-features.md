@@ -16,7 +16,7 @@
     *   **Node Structure:** Each node consists of a unique `id` (custom or auto-generated hash), a JSON-serializable `value`, a list of outgoing `edges`, and a Hybrid Logical Clock (HLC) `timestamp` for conflict resolution.
 
 *   **Advanced Internal Mechanisms:**
-    *   **Web Worker Integration:** All intensive I/O operations, including storage access, serialization, and compression, are offloaded to a dedicated Web Worker. This ensures the main UI thread remains non-blocking and responsive.
+    *   **Web Worker Integration:** Storage access runs in a dedicated Web Worker, so reading and writing the graph file never blocks the main UI thread. Serialization and compression run on the main thread, once per coalesced save.
     *   **Cross-Tab Communication:** Implements a `BroadcastChannel` to synchronize state and operations across multiple browser tabs from the same origin, preventing race conditions and ensuring data consistency.
 
 ### **2. Core API & Querying**
@@ -81,7 +81,7 @@
 
 *   **Data Handling & Serialization:**
     *   **MessagePack:** Uses MessagePack for fast and compact binary serialization, reducing data size compared to JSON.
-    *   **Pako Compression:** Further compresses the MessagePack output using the Pako (zlib) library to minimize both storage footprint and network payload size.
+    *   **Native Compression:** Further compresses the MessagePack output with zlib through the browser's own `CompressionStream` — native code, nothing to download — to minimize both storage footprint and network payload size.
     *   **ID Generation:** Generates unique, content-addressable **SHA-256 hashes** for node IDs when one is not explicitly provided, ensuring data integrity.
 
 *   **Synchronization & Consistency:**

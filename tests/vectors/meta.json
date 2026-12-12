@@ -1,26 +1,26 @@
 {
   "purpose": "Reference pin for every vector in this directory (spec 012 §2; ROADMAP M0).",
-  "generated_at": "2026-11-11T19:10:04.335Z",
+  "generated_at": "2026-12-12T12:09:35.509Z",
   "references": {
     "genosdb": {
       "path": "../GenosDB",
-      "sha": "0a76ca08987ecebb333ca7dfd84f818bbd815f3c",
-      "head": "2026-11-11 19:55:59 +0100",
-      "subject": "release: 0.37.0 — db.scope: a replica is in parts of the graph, each a room of its own",
+      "sha": "bd4b7c5311ba09c2a4ecf1477e8740d1b2349b45",
+      "head": "2026-12-12 13:09:11 +0100",
+      "subject": "release: 0.38.0 — a core a third of its size, and faster: its own MessagePack codec, the browser's compression",
       "dirty_files": []
     },
     "genossrv": {
       "path": "../GenosSRV",
-      "sha": "bd18178ef918c227823ae606d3a64fb4288f2832",
-      "head": "2026-11-11 19:55:20 +0100",
-      "subject": "release: 0.12.2 — mirror of genosdb 0.37.0, a difference that comes back is answered with everything",
+      "sha": "54fd52686b48740a581de4c193c8a6e5b0226221",
+      "head": "2026-12-12 13:09:11 +0100",
+      "subject": "release: 0.12.3 — mirror of genosdb 0.38.0: persistence on the engine's codec and node:zlib, werift 0.29.4",
       "dirty_files": []
     }
   },
   "bundle": {
-    "dist/index.js": "13f2a4fe1c9e5799848a757acf8f3c3dae8f83451315f409c16ae265042bc79c",
-    "dist/gdb.min.js": "9e88ba928137f60f44ea6ebb95abb5c8e967ee4131dfabc9ff7378573baa3cf1",
-    "dist/sm.min.js": "c7ca3c5f96e860050e264684f952080f32e6ed9d71295df5c54ed62491fb3b83"
+    "dist/index.js": "c596e9c06aa28bdb7f7a89232deb5db62fa49fcf3b739561cef0de21f5119cc3",
+    "dist/gdb.min.js": "c02f9f6857bdf600b4dd0eb4c10328c9c602adb219f746215b9aff354446282a",
+    "dist/sm.min.js": "759f032c53fcfbf4dd17c7c3c8b819fc0c2b47ffa4eba6071292d626db5fb9c1"
   },
   "environment": {
     "runtime": "bun 1.3.10",

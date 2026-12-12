@@ -3,15 +3,15 @@
  * GenosDB conformance vectors — an independent verifier.
  *
  * Proves spec ⇔ vectors: every value in this folder is re-derived from CRYPTOGRAPHY.md alone,
- * with WebCrypto (HKDF, AES-GCM), @noble/curves (secp256k1), @noble/hashes (keccak-256),
- * @msgpack/msgpack and node:zlib — no GenosDB code, no ethers. The vectors themselves were
+ * with WebCrypto (HKDF, AES-GCM), @noble/curves (secp256k1), @noble/hashes (keccak-256) and
+ * node:zlib; MessagePack is read here from its specification — no GenosDB code, no ethers. The vectors themselves were
  * produced by executing the reference engine with public test keys; meta.json pins the SHA-256
  * of the dist/ files it ran beside, so the bundle you hold can be bound to them.
  *
  * Run:  node tests/vectors/verify.mjs [--dist <dir>]      (Node 20 or later)
- *       after `npm install` in a clone, or with `@noble/curves`, `@noble/hashes` and
- *       `@msgpack/msgpack` installed beside this folder. `--dist` points at an extracted
- *       tarball's dist/ (default: ../../dist). One line per check; exit code 1 on any difference.
+ *       after `npm install` in a clone, or with `@noble/curves` and `@noble/hashes`
+ *       installed beside this folder. `--dist` points at an extracted tarball's dist/
+ *       (default: ../../dist). One line per check; exit code 1 on any difference.
  *
  * Sections replayed: §3.2 §4.1 §4.3 §4.4 §5.1 §5.2 §6.1 §6.5 §7.2 §7.3 §7.5 §13. Not replayed here:
  * §3.1 (phrase → key; tests/vectors/verify.html proves it through the bundle) and §6.2 (no vector).
@@ -23,7 +23,6 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { secp256k1 } from "@noble/curves/secp256k1"
 import { keccak_256 } from "@noble/hashes/sha3"
-import { decode } from "@msgpack/msgpack"
 
 const DIR = dirname(fileURLToPath(import.meta.url))
 const distArg = process.argv.indexOf("--dist")
@@ -84,7 +83,45 @@ const compare = (a, b) => !a && !b ? 0 : !a ? -1 : !b ? 1 : a.physical !== b.phy
 // §7.2 / §7.3 / §7.5 — HKDF-SHA-256 (empty salt) → AES-256-GCM; content = DEFLATE(MessagePack(value)).
 const hkdfKey = async (ikm, info, extractable = false) => subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info }, await subtle.importKey("raw", ikm, "HKDF", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, extractable, ["decrypt"])
 const gcmOpen = async (key, ivHex, ctHex) => new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: bytes(ivHex) }, key, bytes(ctHex)))
-const openSealed = async (key, ivHex, ctHex) => decode(inflateSync(await gcmOpen(key, ivHex, ctHex)))
+/** MessagePack, read from its specification — the forms a sealed value is made of, and nothing of the engine's. */
+const unpack = (data) => {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  let at = 0
+  const sized = (width) => (width === 1 ? view.getUint8(at++) : width === 2 ? view.getUint16((at += 2) - 2) : view.getUint32((at += 4) - 4))
+  const text = (size) => new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(at, (at += size)))
+  const list = (size) => Array.from({ length: size }, () => read())
+  const map = (size) => { const out = {}; for (let i = 0; i < size; i++) { const key = read(); out[key] = read() } return out }
+  const read = () => {
+    const head = data[at++]
+    if (head < 0x80) return head // positive fixint
+    if (head < 0x90) return map(head & 0x0f)
+    if (head < 0xa0) return list(head & 0x0f)
+    if (head < 0xc0) return text(head & 0x1f)
+    if (head >= 0xe0) return head - 0x100 // negative fixint
+    switch (head) {
+      case 0xc0: return null
+      case 0xc2: return false
+      case 0xc3: return true
+      case 0xc4: case 0xc5: case 0xc6: { const size = sized(1 << (head - 0xc4)); return data.slice(at, (at += size)) }
+      case 0xca: return view.getFloat32((at += 4) - 4)
+      case 0xcb: return view.getFloat64((at += 8) - 8)
+      case 0xcc: case 0xcd: case 0xce: return sized(1 << (head - 0xcc))
+      case 0xcf: return Number(view.getBigUint64((at += 8) - 8))
+      case 0xd0: return view.getInt8(at++)
+      case 0xd1: return view.getInt16((at += 2) - 2)
+      case 0xd2: return view.getInt32((at += 4) - 4)
+      case 0xd3: return Number(view.getBigInt64((at += 8) - 8))
+      case 0xd9: case 0xda: case 0xdb: return text(sized(1 << (head - 0xd9)))
+      case 0xdc: case 0xdd: return list(sized(2 << (head - 0xdc)))
+      case 0xde: case 0xdf: return map(sized(2 << (head - 0xde)))
+      default: throw new Error(`MessagePack: 0x${head.toString(16)} is not a form a sealed value takes`)
+    }
+  }
+  const value = read()
+  if (at !== data.length) throw new Error("MessagePack: bytes after the value")
+  return value
+}
+const openSealed = async (key, ivHex, ctHex) => unpack(inflateSync(await gcmOpen(key, ivHex, ctHex)))
 const unwrap = async (privHex, env, myPubHex) => { // §7.3: ikm = x-coordinate of ECDH; info = purpose ‖ p ‖ my compressed key, raw bytes
   if (env.v !== 2) throw new Error("sealed before 0.36.0 — re-save the record.")
   const shared = secp256k1.getSharedSecret(bytes(privHex), bytes(env.p), true).slice(1, 33)
