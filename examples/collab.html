@@ -1879,8 +1879,15 @@
     const watchMyRole = async () => {
       unsubRole?.();
       if (SUPER_ADMINS.includes(myAddress)) applyRoleUpdate(null, 'info'); // config-declared, no sync needed
-      ({ unsubscribe: unsubRole } = await db.get(`user:${myAddress}`, (node) =>
-        applyRoleUpdate(node?.value?.role, !!node)));
+      // Watched with map, not the reactive get: a role older than this device's
+      // sign-in lands under an older clock, which get does not report
+      // (docs/get-guide.md).
+      const ownId = `user:${myAddress}`;
+      const { results, unsubscribe } = await db.map({ query: { id: ownId } }, ({ id, value, action }) => {
+        if (id === ownId) applyRoleUpdate(value?.role, action !== 'removed');
+      });
+      unsubRole = unsubscribe;
+      if (!results.some((node) => node.id === ownId)) applyRoleUpdate(undefined, false);
     };
 
     /**

@@ -197,7 +197,7 @@ await db.put({ name: "Ana B" }, id)
 
 ### `async get(id, callback?)`
 
-Retrieves a node by its ID. If a `callback` is provided, it enters reactive mode, invoking the callback immediately with the node's state and on any subsequent changes.
+Retrieves a node by its ID. If a `callback` is provided, it enters reactive mode, invoking the callback immediately with the node's state and again on every change that moves the node's clock forward. A value that lands under an older clock — such as a role decided before this device signed in — does not fire it: watch your own role with `db.map`, which reports a clock moved in either direction (see [GET Guide](get-guide.md)).
 
 - **Parameters**:
   - `id` `{string}`

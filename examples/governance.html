@@ -619,7 +619,7 @@
          * What to read here, and where:
          *   · GOVERNANCE_RULES                — the whole lesson, four objects
          *   · gdb(name, { sm: { governanceRules } }) — where they are installed
-         *   · db.get(`user:${address}`, cb)   — your role and points, reactively
+         *   · db.map({ query: { id: `user:${address}` } }, cb) — your role and points, reactively
          *   · db.put({ ...value, points }, id) — a vote; note the spread
          *
          * The engine runs in the superadmin's window, because every change it
@@ -1058,8 +1058,11 @@
 
             const id = await ensureUserDoc(myAddress)
             unsubscribeStanding?.()
-            const { unsubscribe } = await db.get(id, ({ value }) => {
-                if (!value) return
+            // Watched with map, not the reactive get: a promotion older than this
+            // device's sign-in lands under an older clock, which get does not
+            // report (docs/get-guide.md).
+            const { unsubscribe } = await db.map({ query: { id } }, ({ id: nodeId, value }) => {
+                if (nodeId !== id || !value) return
                 myRole = value.role ?? "guest"
                 myPoints = value.points ?? 0
                 paintStanding()

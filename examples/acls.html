@@ -1250,9 +1250,12 @@
 
             // My own role, live: the governance promotion arrives here as an
             // ordinary node update, and unlocks the New note button by itself.
+            // Watched with map, not the reactive get: a promotion older than this
+            // device's sign-in lands under an older clock, which get does not
+            // report (docs/get-guide.md).
             unsubscribeRole?.()
-            db.get(`user:${myAddress}`, (node) => {
-                const role = node?.value?.role ?? "guest"
+            const ownId = `user:${myAddress}`
+            const applyRole = (role) => {
                 if (role === myRole) return
                 const previous = myRole
                 myRole = role
@@ -1262,7 +1265,12 @@
                     log(`Governance: ${previous} → ${role}`, "ok")
                     toast(`Promoted to ${role}`, "success")
                 }
-            }).then(({ unsubscribe }) => { unsubscribeRole = unsubscribe })
+            }
+            db.map({ query: { id: ownId } }, ({ id, value }) => id === ownId && applyRole(value?.role ?? "guest"))
+                .then(({ results, unsubscribe }) => {
+                    if (!results.some((node) => node.id === ownId)) applyRole("guest")
+                    unsubscribeRole = unsubscribe
+                })
         }
 
         for (const identity of IDENTITIES) {

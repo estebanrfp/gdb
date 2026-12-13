@@ -887,7 +887,7 @@
          * What to read here, and where:
          *   · gdb(name, { sm: { superAdmins, customRoles } })  — the constitution
          *   · db.sm.executeWithPermission(verb)                — gate a client action
-         *   · db.get(`user:<address>`, cb)                     — the live role
+         *   · db.map({ query: { id: `user:<address>` } }, cb)  — the live role
          *   · db.map({ query }, cb)                            — one subscription, whole page
          */
         import { gdb } from "../dist/index.js"
@@ -1112,7 +1112,9 @@
          * The role lives in the graph, on `user:<address>`, and it can change
          * while you are looking at it — a superadmin in another window signs a
          * promotion and it replicates here. So it is a subscription, not a
-         * read: `db.get(id, callback)` fires again on every change to the node.
+         * read — a `db.map` on that one id, not the reactive `db.get`: a
+         * promotion older than this device's sign-in lands under an older
+         * clock, which `db.get` does not report (docs/get-guide.md).
          */
         let roleWatch = 0 // the SM fires the session callback repeatedly; only the last watch counts
 
@@ -1122,12 +1124,15 @@
             roleUnsubscribe = null
             if (!address) return applyRole(null)
 
-            db.get(`user:${address}`, (node) => {
-                if (watch === roleWatch) applyRole(node?.value?.role ?? null)
-            }).then(({ unsubscribe }) => {
+            const ownId = `user:${address}`
+            db.map({ query: { id: ownId } }, ({ id, value }) => {
+                if (watch === roleWatch && id === ownId) applyRole(value?.role ?? null)
+            }).then(({ results, unsubscribe }) => {
                 // A later call may have resolved first: drop this one rather
                 // than overwriting the handle and leaking the live listener.
-                watch === roleWatch ? (roleUnsubscribe = unsubscribe) : unsubscribe()
+                if (watch !== roleWatch) return unsubscribe()
+                roleUnsubscribe = unsubscribe
+                if (!results.some((node) => node.id === ownId)) applyRole(null)
             })
         }
 

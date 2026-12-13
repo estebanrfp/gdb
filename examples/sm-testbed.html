@@ -659,7 +659,7 @@
          *   · gdb(name, { sm: { superAdmins } })   — the root of trust
          *   · db.sm.executeWithPermission('assignRole') — the gate, before the act
          *   · db.sm.assignRole(address, role)      — writes the signed grant
-         *   · db.get(`user:${address}`, callback)  — your own role, reactively
+         *   · db.map({ query: { id: `user:${address}` } }, callback) — your own role, reactively
          *   · db.map({ query: { role: { $exists: true } } }, callback) — the roster
          *
          * Deliberately NOT here: generating a mnemonic, passkeys, and encrypting
@@ -1050,9 +1050,16 @@
             }
 
             // Everyone else reads their own role from their user node — the same
-            // node a grant writes to, which is why this updates on its own.
-            db.get(`user:${state.activeAddress}`, (node) => paintRole(node?.value?.role ?? "guest"))
-                .then(({ unsubscribe }) => { unsubscribeRole = unsubscribe })
+            // node a grant writes to, which is why this updates on its own. It is
+            // watched with map, not the reactive get: a grant older than this
+            // device's sign-in lands under an older clock, which get does not
+            // report (docs/get-guide.md).
+            const ownId = `user:${state.activeAddress}`
+            db.map({ query: { id: ownId } }, ({ id, value }) => id === ownId && paintRole(value?.role ?? "guest"))
+                .then(({ results, unsubscribe }) => {
+                    if (!results.some((node) => node.id === ownId)) paintRole("guest")
+                    unsubscribeRole = unsubscribe
+                })
         }
 
         for (const identity of IDENTITIES) {
