@@ -235,6 +235,9 @@
       return board.includes(null) ? null : "T";
     };
 
+    /** Marks on a board */
+    const moves = board => board.filter(Boolean).length;
+
     /** Status text */
     const updateStatus = () => {
       if (state.winner) {
@@ -329,6 +332,8 @@
           }
 
           if (type === "state") {
+            // A newcomer's emptier board must not wipe the game in progress
+            if (Array.isArray(data.board) && moves(data.board) < moves(state.board)) return;
             if (Array.isArray(data.board)) state.board = [...data.board];
             if (data.current) state.current = data.current;
             state.winner = data.winner ?? null;
