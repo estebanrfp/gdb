@@ -1,19 +1,19 @@
 {
   "purpose": "Reference pin for every vector in this directory (spec 012 §2; ROADMAP M0).",
-  "generated_at": "2026-12-12T12:09:35.509Z",
+  "generated_at": "2026-12-12T20:20:26.471Z",
   "references": {
     "genosdb": {
       "path": "../GenosDB",
-      "sha": "bd4b7c5311ba09c2a4ecf1477e8740d1b2349b45",
-      "head": "2026-12-12 13:09:11 +0100",
-      "subject": "release: 0.38.0 — a core a third of its size, and faster: its own MessagePack codec, the browser's compression",
+      "sha": "60864321529a2adf89f59caae71eb34aa9dad357",
+      "head": "2026-12-12 21:20:14 +0100",
+      "subject": "release: 0.38.1 — the Fallback Server takes `deltaSync` operations as an array or nothing",
       "dirty_files": []
     },
     "genossrv": {
       "path": "../GenosSRV",
-      "sha": "54fd52686b48740a581de4c193c8a6e5b0226221",
-      "head": "2026-12-12 13:09:11 +0100",
-      "subject": "release: 0.12.3 — mirror of genosdb 0.38.0: persistence on the engine's codec and node:zlib, werift 0.29.4",
+      "sha": "8cead02e476eaedd06c4ae074fe88e7d9facf178",
+      "head": "2026-12-12 21:20:14 +0100",
+      "subject": "release: 0.12.4 — mirror of the browser in genosdb 0.38.0: `deltaSync` operations are an array or nothing",
       "dirty_files": []
     }
   },

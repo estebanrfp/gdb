@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.38.1] - 2026-12-13
+
+### Fixed
+
+- **The Fallback Server takes `deltaSync` operations as the array every release has sent since 0.23.0, and nothing else** — as the browser does since 0.38.0. The compressed form of earlier releases was still inflated on arrival, without a size limit. GenosSRV 0.12.4; only `genossrv.min.js` changes, the browser bundles are those of 0.38.0.
+
 ## [0.38.0] - 2026-12-12
 
 ### Changed
