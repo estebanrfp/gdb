@@ -1,0 +1,16 @@
+[package]
+name = "genosdb-webauthn"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/webauthn.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+
+[[bin]]
+name = "genosdb-webauthn"
+path = "src/main.rs"

@@ -1,0 +1,22 @@
+SPDX-License-Identifier: LicenseRef-GenosDB-Proprietary
+
+GenosDB Native License
+Copyright (c) 2024 Esteban Fuster Pozzi
+
+==================================================
+
+TERMS OF USE
+
+The engine binaries of GenosDB Native — the `genosdb` CLI, `libgenosdb`, and the generated binding packages, distributed via this repository's Releases — are provided free of charge ("Freeware") for both personal and commercial use. You are welcome to integrate, distribute, and resell these binaries as part of your applications without cost.
+
+The source code for the GenosDB Native engine is proprietary and is not available under an open-source license. By using this software, you agree that you do not have the right to decompile, reverse-engineer, modify, or otherwise attempt to access the original source code of the core software.
+
+The documentation and example code in this folder are part of GenosDB Native and are covered by these same terms of use.
+
+This software is provided "as is", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and noninfringement. In no event shall the authors or copyright holders be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise, arising from, out of or in connection with the software or the use or other dealings in the software.
+
+Licensor: Esteban Fuster Pozzi, creator and licensor of GenosDB (GDB).
+
+License Term: This license is perpetual, provided that all terms and conditions herein are continuously met.
+
+Termination: The Licensor may terminate this license immediately upon any material breach by the user. Upon termination, the user must cease all use of the software and any distributed copies.

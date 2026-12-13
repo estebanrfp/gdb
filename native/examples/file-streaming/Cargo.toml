@@ -1,0 +1,16 @@
+[package]
+name = "genosdb-file-streaming"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/file-streaming.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h. This example is the FILE
+# pattern — a binary payload with metadata and live progress both ways.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+catppuccin-egui = { version = "5.7", default-features = false, features = ["egui29"] }
+rfd = "0.15"
+base64 = "0.22"

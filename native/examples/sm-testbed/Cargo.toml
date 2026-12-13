@@ -1,0 +1,17 @@
+[package]
+name = "genosdb-sm-testbed"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/sm-testbed.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+chrono = "0.4"
+
+[[bin]]
+name = "genosdb-sm-testbed"
+path = "src/main.rs"

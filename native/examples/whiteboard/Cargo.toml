@@ -1,0 +1,12 @@
+[package]
+name = "genosdb-whiteboard"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/whiteboard.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"

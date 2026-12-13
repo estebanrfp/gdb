@@ -1,0 +1,14 @@
+[package]
+name = "genosdb-acls"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/acls.html, built ONLY on the public artifact:
+# libgenosdb + include/genosdb.h. Node-level ACLs riding the Security
+# Manager: owner/collaborator permissions, grants and revokes, a custom
+# RBAC table shared with the page.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"

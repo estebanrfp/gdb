@@ -1,0 +1,16 @@
+[package]
+name = "genosdb-video-streaming"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/video-streaming.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h. This example is the MEDIA
+# pattern, comfortable lane — no codecs in the app: the library captures,
+# encodes, decodes and plays; the app paints RGB frames and presses two
+# buttons.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+catppuccin-egui = { version = "5.7", default-features = false, features = ["egui29"] }

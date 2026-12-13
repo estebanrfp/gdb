@@ -1,0 +1,13 @@
+[package]
+name = "genosdb-mesh-cells-monitor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of the mesh-cells-monitor browser family, built ONLY on the
+# public artifact: libgenosdb + include/genosdb.h. Cells mode + mesh chat +
+# the full topology, reconstructed from the event stream alone.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"

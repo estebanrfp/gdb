@@ -1,0 +1,15 @@
+[package]
+name = "genosdb-audio-streaming"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/audio-streaming.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h. Voice both ways with no codecs
+# in the app: the library captures the microphone, encodes, decodes and
+# mixes remote voices onto the speakers.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+catppuccin-egui = { version = "5.7", default-features = false, features = ["egui29"] }

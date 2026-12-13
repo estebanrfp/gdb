@@ -1,0 +1,15 @@
+[package]
+name = "genosdb-governance"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A native peer of examples/governance.html, built ONLY on the public
+# artifact: libgenosdb + include/genosdb.h. This example is the SECURITY
+# MANAGER pattern — signed writes, the merit ladder run by governance
+# rules, roles resolved by the constitution.
+
+[dependencies]
+eframe = "0.29"
+serde_json = "1"
+chrono = "0.4"

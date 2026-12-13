@@ -1,0 +1,39 @@
+# GenosDB Native
+
+> Prebuilt native peer for GenosDB: a CLI and a C-ABI library (with Swift /
+> Kotlin / Python bindings) that join the same P2P rooms as GenosDB browser
+> apps — same protocol, same CRDT sync, same Cellular Mesh — verified
+> wire-compatible against the browser bundle. Closed-source engine, open
+> contracts and examples. This folder describes GenosDB Native 0.1.0,
+> paired with genosdb 0.38.1. Binaries, for macOS (Apple Silicon, Intel)
+> and Linux x86_64: https://github.com/estebanrfp/gdb/releases/latest
+
+A native peer is an independent implementation, not a web view. To build "a
+native app compatible with a GenosDB browser app": pick an artifact below,
+read its contract, clone an example. Database name + relays + optional
+password identify a room; any peer with the three is in.
+
+## Contracts (normative)
+
+- [Capabilities matrix](docs/capabilities.md): feature-by-feature — what the
+  CLI, the C ABI and the bindings each support today vs the browser API.
+  Start here to pick the artifact.
+- [C ABI](docs/c-abi.md): gdb_open, put/get/map/remove/link/unlink/clear,
+  scope, reactive gdb_get_watch/gdb_map_watch, channels, mesh, files,
+  media and the Security Manager; the JSON event stream, ownership and
+  error rules.
+- [UniFFI bindings](docs/bindings.md): the typed Gdb object for Swift,
+  Kotlin, Python.
+- [CLI](docs/cli.md): put/get/map/remove/link/unlink/watch/serve; serve --rpc
+  speaks JSON-RPC over stdio for any-language integration without linking.
+- [Compatibility](docs/compatibility.md): which native version pairs with
+  which genosdb (npm) version; what the conformance suite verifies.
+
+## Examples
+
+- [Examples index](examples/README.md): complete native apps, each the peer
+  of a stock browser example, built against the released library.
+
+## Optional
+
+- [README](README.md): human-oriented overview of the same material.
