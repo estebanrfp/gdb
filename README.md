@@ -11,7 +11,7 @@ A lightweight, decentralized graph database designed for modern web applications
 
 [![Production Build](https://img.shields.io/badge/Production%20Build-Free%20for%20personal%20%26%20commercial%20use-brightgreen.svg?style=for-the-badge)](https://github.com/estebanrfp/gdb/blob/main/docs/index.md)
 
-![Downloads on NPM](https://img.shields.io/npm/dw/genosdb)
+![Downloads on NPM](https://img.shields.io/npm/dm/genosdb)
 [![jsDelivr](https://img.shields.io/jsdelivr/npm/hm/genosdb)](https://www.jsdelivr.com/package/npm/genosdb)
 
 [![Tests](https://img.shields.io/badge/Tests-passing-brightgreen)](https://estebanrfp.github.io/gdb/tests/report.html)
