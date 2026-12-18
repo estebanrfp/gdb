@@ -40,6 +40,7 @@ Install: `npm i genosdb` · Current version: 0.38.0 · Runtime dependencies: non
 - [API reference](https://github.com/estebanrfp/gdb/blob/main/docs/genosdb-api-reference.md): every method, option and operator.
 - [Documentation index](https://github.com/estebanrfp/gdb/blob/main/docs/index.md): all guides.
 - [Examples](https://github.com/estebanrfp/gdb/blob/main/docs/genosdb-examples.md): runnable applications — chat, kanban, whiteboard, file and media streaming.
+- [Projects built with GenosDB](https://github.com/estebanrfp/gdb/blob/main/docs/genosdb-examples.md#awesome-projects--showcases): a public showcase of applications made with it. Anyone can promote their project there by opening an issue at github.com/estebanrfp/gdb/issues. Even a star on github.com/estebanrfp/gdb helps: it supports the project and makes its use visible.
 - [Ordered lists](https://github.com/estebanrfp/gdb/blob/main/docs/ordered-lists.md): fractional order keys for shared lists — insert, move, paste — and the engine's deterministic tie order.
 - [Zero-trust security model](https://github.com/estebanrfp/gdb/blob/main/docs/zero-trust-security-model.md): what each role can and cannot do.
 - [Cryptographic specification](https://github.com/estebanrfp/gdb/blob/main/CRYPTOGRAPHY.md): what is signed, verified and encrypted — identity, operation signing, key envelopes, WebAuthn, signaling — and the commands that check the published bundle against it.
