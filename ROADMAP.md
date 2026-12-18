@@ -1,7 +1,5 @@
 # GenosDB Roadmap
 
-[](https://github.com/estebanrfp/gdb)
-
 Welcome to the roadmap for **GenosDB**, a decentralized P2P graph database powering modern Web3 applications, including our 3D metaverse built with Babylon.js. This document outlines our vision and next steps. Share your feedback in [GitHub Discussions](https://github.com/estebanrfp/gdb/discussions)!
 
 ## Vision
@@ -19,6 +17,8 @@ As of today, GenosDB is in a stable beta phase, offering a robust set of feature
     -   Cellular Mesh architecture for horizontal scaling to large-scale networks.
     -   Advanced Security Module: A **zero-trust** model featuring Role-Based Access Control (RBAC), node-level Access Control Lists (ACLs) with **cryptographic read revocation** (per-record envelope encryption, key rotation on revoke), and rule-based **Governance** (last-match-wins role promotion & demotion) — all cryptographically signed and enforced against malicious peers — plus WebAuthn biometric authentication and a solution to the Distributed Trust Paradox ([See RBAC](https://genosdb.com/genosdb-rbac-access-control), [See Trust Paradox](https://genosdb.com/genosdb-distributed-trust-paradox)).
     -   Fallback Server (GenosSRV): an optional always-on superpeer — durable memory, 24/7 governance and self-hosted signaling — shipped with the builds as a single zero-dependency file.
+    -   GenosDB Native: real native applications as peers of the same rooms — a CLI, a C-ABI library and Swift/Kotlin/Python bindings for macOS and Linux, wire-compatible with the browser ([See /native](https://github.com/estebanrfp/gdb/tree/main/native)).
+    -   Public cryptographic specification with test vectors: what the engine signs, verifies and encrypts can be checked by anyone against the published bundle ([CRYPTOGRAPHY.md](https://github.com/estebanrfp/gdb/blob/main/CRYPTOGRAPHY.md)).
     -   Intelligent Delta Synchronization via an oplog, compressed payloads, full-state fallback, and signaling over the Nostr network for maximum efficiency ([See article](https://genosdb.com/genosdb-oplog-delta-sync)).
     -   High-performance asynchronous engine capable of handling tens of thousands of writes per second ([See article](https://genosdb.com/genosdb-async-engine-realtime-performance)).
     -   Flagship Use Case: A 3D metaverse built with Babylon.js, using GenosDB for avatar sync, chat, and object management ([OVGrid](https://ovgrid.com)).
@@ -30,6 +30,14 @@ As of today, GenosDB is in a stable beta phase, offering a robust set of feature
 
 Based on our [CHANGELOG.md](https://github.com/estebanrfp/gdb/blob/main/CHANGELOG.md), here are key features and enhancements that have shaped GenosDB's evolution.
 
+-   **Native 0.1.0 (December 2026)**: GenosDB Native — native applications as peers of the same rooms: a CLI, a C-ABI library and Swift/Kotlin/Python bindings for macOS and Linux.
+-   **v0.38.0 (December 2026)**: The core at a third of its size (94 KB → 32 KB) and faster, on the engine's own serialization.
+-   **v0.37.0 (November 2026)**: `db.scope` — a replica syncs only the parts of the graph it declares.
+-   **v0.34.0 (September 2026)**: Concurrent writes to one node keep both contributions.
+-   **v0.32.0–0.33.0 (September 2026)**: Every operation and every edge is judged by its author's signature, on every sync path.
+-   **v0.28.0 (August 2026)**: Cryptographic read revocation — per-record key envelopes, key rotation on revoke.
+-   **v0.24.0 (August 2026)**: Cellular Mesh re-architected into fully isolated cells.
+-   **v0.21.0 (July 2026)**: GenosSRV, the Fallback Server — an always-on superpeer in one zero-dependency file.
 -   **v0.15.0 (June 2026)**: Governance simplified to a pure **last-match-wins** engine — role promotion and automatic demotion expressed as declarative rules, with no temporary-role timers.
 -   **v0.14.0 (June 2026)**: Security-Manager hardening — node-level ACLs and role expiry are now enforced **against malicious peers**, not just by the honest client.
 -   **v0.13.0 (June 2026)**: Governance engine — rule-based, cryptographically-signed role promotion and demotion driven by declarative GenosDB queries while a superadmin is online.
@@ -53,20 +61,19 @@ These milestones demonstrate steady progress in performance, security, and usabi
 
 This roadmap outlines our planned features and goals. It is a living document and will be updated based on project progress and community feedback.
 
-### Short Term (2026 H2)
+### Short Term
 
 -   `[ ]` Launch a public, interactive demo of the 3D metaverse built with Babylon.js and GenosDB.
 -   `[ ]` Publish a detailed technical article on the metaverse architecture.
 -   `[ ]` Further optimize GenosRTC for mobile browsers (iOS/Android) based on community testing and feedback.
--   `[ ]` **Scoped replication** — "don't ship what the receiver cannot decrypt": a transport-level optimization layered on the envelope encryption shipped in 0.28 (signed peer identity plus filtering sealed records by their envelopes on the sync paths). The envelope metadata already on every record makes this a pure add-on with no migration; it will be activated only if measurement shows the traffic matters, since replicating sealed records is also what keeps them available while their readers are offline.
 
-### Mid Term (2026 H2 – 2027)
+### Mid Term
 
 -   `[ ]` Release **GenosDB v1.0**, featuring a stable, production-ready API governed by Semantic Versioning.
 -   `[ ]` Expand the documentation with advanced guides and more complex real-world examples.
 -   `[ ]` Grow the community through active engagement in GitHub Discussions and other platforms.
 
-### Long Term (2027+)
+### Long Term
 
 -   `[ ]` Explore monetization models, such as premium support or dedicated consulting for enterprise metaverse and P2P applications.
 -   `[ ]` Conduct external, third-party security audits to further harden the system for enterprise adoption.
@@ -83,9 +90,9 @@ Although the core source code is proprietary, your contributions are vital to th
 ## Contact
 
 -   Got ideas or want to collaborate? Reach out via [estebanrfp@gmail.com](mailto:estebanrfp@gmail.com) or start a conversation in [Discussions](https://github.com/estebanrfp/gdb/discussions).
--   Follow project updates on [genosdb.com](https://genosdb.com) and [GenosDB.com](https://genosdb.com).
+-   Follow project updates on [genosdb.com](https://genosdb.com).
 
 ## Notes
 
--   This roadmap will be updated quarterly to reflect our progress and shifting priorities.
+-   This roadmap is updated as the project moves, to reflect our progress and shifting priorities.
 -   Thank you for your interest and support in GenosDB
