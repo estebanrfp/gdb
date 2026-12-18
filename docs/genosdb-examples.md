@@ -257,6 +257,11 @@ A Chrome extension that turns every new tab into a notes workspace: write Markdo
 
 _By: [Sambit Sahoo (soulsam480)](https://github.com/soulsam480)_
 
+### [Écot — Share the Expenses, Not the Headaches](https://expense-sharing-app-3e2f46.netlify.app/)
+A shared expense book for a weekend, a flat share or a trip: everyone adds what they paid, and Écot works out who owes whom with as few transfers as possible. **No account — a link is enough to join — and no server**: the group's data lives on its own devices, and every new expense appears on everyone's screen instantly, synced peer to peer by GenosDB. In French, and built with the help of AI.
+
+_By: Jean-Noël Bianco_
+
 ---
 
 ## Integrations
