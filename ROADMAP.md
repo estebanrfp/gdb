@@ -30,6 +30,7 @@ As of today, GenosDB is in a stable beta phase, offering a robust set of feature
 
 Based on our [CHANGELOG.md](https://github.com/estebanrfp/gdb/blob/main/CHANGELOG.md), here are key features and enhancements that have shaped GenosDB's evolution.
 
+-   **v0.39.0 (December 2026)**: Post-quantum encrypted records (hybrid ML-KEM-768 + ECDH), and a Security Manager a third lighter, without ethers.
 -   **Native 0.1.0 (December 2026)**: GenosDB Native — native applications as peers of the same rooms: a CLI, a C-ABI library and Swift/Kotlin/Python bindings for macOS and Linux.
 -   **v0.38.0 (December 2026)**: The core at a third of its size (94 KB → 32 KB) and faster, on the engine's own serialization.
 -   **v0.37.0 (November 2026)**: `db.scope` — a replica syncs only the parts of the graph it declares.
@@ -63,6 +64,8 @@ This roadmap outlines our planned features and goals. It is a living document an
 
 ### Short Term
 
+-   `[x]` **Post-quantum encryption** — hybrid ECDH + ML-KEM-768 key envelopes, with keys derived from the recovery phrase.
+-   `[ ]` **Post-quantum signatures** — ML-DSA on authority operations (roles, governance, ACLs), then on every operation.
 -   `[ ]` Launch a public, interactive demo of the 3D metaverse built with Babylon.js and GenosDB.
 -   `[ ]` Publish a detailed technical article on the metaverse architecture.
 -   `[ ]` Further optimize GenosRTC for mobile browsers (iOS/Android) based on community testing and feedback.

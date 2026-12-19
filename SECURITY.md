@@ -23,7 +23,7 @@ What the model leaves open inside those bounds, by design: a signature is valid 
 
 ## Verified guarantees
 
-Each guarantee is pinned by a conformance test run against the built engine, in real browsers over real WebRTC. Status as of 0.36.1.
+Each guarantee is pinned by a conformance test run against the built engine, in real browsers over real WebRTC. Status as of 0.39.0.
 
 | guarantee | status |
 |---|---|
@@ -38,12 +38,12 @@ Each guarantee is pinned by a conformance test run against the built engine, in 
 | A governance time objective (`offsetTimestamp`) is met by the engine's own observation of the node — how long it has watched the node's current stamp — never by the age of a stamp the subject signed. | ✓ |
 | An expired role is a guest on every peer. | ✓ |
 | The Fallback Server relays proofs, never authority: it verifies incoming operations and refuses roles it cannot verify against its constitution. | ✓ |
-| A passkey protects the private key with a secret only the authenticator yields, or is refused: nothing the page persists decrypts it, and an application may keep the secret out of the tab altogether (`sm: { resume: false }`). | ✓ |
+| A passkey protects the identity's private key and post-quantum root — the key alone, when protected without the phrase — with a secret only the authenticator yields, or is refused: nothing the page persists decrypts it, and an application may keep the secret out of the tab altogether (`sm: { resume: false }`). | ✓ |
 | An id that begins with its owner's address (`0x…:`) is created and written only by that owner and its collaborators, on every peer — the engine names owned nodes that way when it generates the id. Under any other id, a node the receiver has never seen belongs to whoever creates it first. | ✓ |
 | Edges travel as the set their last `link`/`unlink` signed; on catch-up a peer takes a set only from an author allowed to link on that node, and only if it is newer than the one it holds. A forged, stale or unsigned set is refused; a removal rewrites no other node's set. | ✓ |
 | A signed operation more than two hours ahead of a receiver's clock applies nothing and moves no clock; a catch-up envelope is a container that is never signed, never verified and carries no clock; two honest writers converge on the later write. | ✓ |
 | A value an identity signs for the ephemeral channel (`db.sm.sign`) verifies on any peer as its author within a window (`db.sm.verify`); a changed value, a forged author or a stale envelope verifies to nothing, and no signed graph operation passes for one. Authorship in time — authorization stays the graph's. | ✓ |
-| Every key derived from a secret is bound to its purpose: record envelopes, the self-only field and the passkey wrap derive with HKDF-SHA-256 and a purpose string, every sealed format is versioned, and an earlier format is refused with its reason, never opened. | ✓ |
+| Every key derived from a secret is bound to its purpose: record envelopes, the self-only field and the passkey wrap derive with HKDF-SHA-256 and a purpose string, every sealed format is versioned, and a format this release does not write is refused with its reason, never opened. | ✓ |
 
 ## Supported Versions
 

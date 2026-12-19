@@ -39,7 +39,7 @@
   const attempt = (p) => p.then((v) => v, (e) => `threw: ${e.message}`)
 
   try {
-    const [sm, sp, ee, pl] = await Promise.all(["sm.json", "sm-protocol.json", "envelope-encryption.json", "sm-payload.json"].map((f) => fetch(f).then((r) => r.json())))
+    const [sm, sp, ee, pl, pq] = await Promise.all(["sm.json", "sm-protocol.json", "envelope-encryption.json", "sm-payload.json", "pq-envelope.json"].map((f) => fetch(f).then((r) => r.json())))
     // A local-only database: no transport, the Security Manager on, the vector's owner as the constitution.
     const db = await gdb(`vectors-${Date.now().toString(36)}`, { rtc: false, sm: { superAdmins: [ee.ownerAddress] } })
     const login = async (phrase, expected, what) => { await db.sm.loginOrRecoverUserWithMnemonic(phrase); const got = db.sm.getActiveEthAddress(); row(`${what} — phrase derives ${expected} (§3.1)`, got === expected, String(got)); return got === expected }
@@ -49,11 +49,24 @@
       await db.put({ _gdbWrapperType: "_gdbSecurePayloadV1", _payload: ee.sealed.encrypted, collaborators: { [ee.readerAddress]: "read" }, _meta: { owner: ee.ownerAddress, iv: ee.sealed.iv, keys: { [ee.ownerAddress]: ee.envelopeForOwner, [ee.readerAddress]: ee.envelopeForReader } } }, "SM_ID_PREFIX_vectors")
       const got = await attempt(db.sm.get("vectors"))
       row("owner opens the sealed record through its envelope (§7.2, §7.3)", got?.result?.decrypted === true && eq(got.result.value, ee.plaintext), JSON.stringify(got?.result ?? got))
+      // The same record, the reader's CEK wrapped in the hybrid envelope of pq-envelope.json (same CEK).
+      await db.put({ _gdbWrapperType: "_gdbSecurePayloadV1", _payload: ee.sealed.encrypted, collaborators: { [ee.readerAddress]: "read" }, _meta: { owner: ee.ownerAddress, iv: ee.sealed.iv, keys: { [ee.ownerAddress]: ee.envelopeForOwner, [ee.readerAddress]: pq.envelopeV3ForReader } } }, "SM_ID_PREFIX_vectors-pq")
+      // And with the owner's own CEK under the symmetric v4 envelope of pq-envelope.json (same CEK).
+      await db.put({ _gdbWrapperType: "_gdbSecurePayloadV1", _payload: ee.sealed.encrypted, collaborators: {}, _meta: { owner: ee.ownerAddress, iv: ee.sealed.iv, keys: { [ee.ownerAddress]: pq.envelopeV4ForOwner } } }, "SM_ID_PREFIX_vectors-own")
+      const own = await attempt(db.sm.get("vectors-own"))
+      row("owner opens the record through its own v4 envelope (§7.6)", pq.cek === ee.cek && own?.result?.decrypted === true && eq(own.result.value, ee.plaintext), JSON.stringify(own?.result ?? own))
+      // The owner's self-only field of format v4, under the post-quantum root its phrase yields.
+      for (const c of pq.selfV4.decryptable) row(`decryptDataForCurrentUser · v4 · ${c.label} (§7.5)`, eq(await attempt(db.sm.decryptDataForCurrentUser(c.encrypted_string)), c.plaintext))
+      for (const c of pq.selfV4.rejects) row(`decryptDataForCurrentUser refuses · v4 · ${c.label} (§7.5)`, c.rejected === true && (await db.sm.decryptDataForCurrentUser(c.input).then(() => false, () => true)))
     }
     // 2. The reader opens the same record through the envelope wrapped for it.
     if (await login(ee.readerMnemonic, ee.readerAddress, "reader")) {
       const got = await attempt(db.sm.get("vectors"))
       row("reader opens the sealed record through its envelope (§7.3)", got?.result?.decrypted === true && eq(got.result.value, ee.plaintext), JSON.stringify(got?.result ?? got))
+      const pqGot = await attempt(db.sm.get("vectors-pq"))
+      row("reader opens the record through its hybrid v3 envelope (§7.6)", pq.cek === ee.cek && pqGot?.result?.decrypted === true && eq(pqGot.result.value, ee.plaintext), JSON.stringify(pqGot?.result ?? pqGot))
+      const me = (await db.get(`user:${ee.readerAddress}`)).result?.value
+      row("the reader's session publishes the kem and kemSig of the vectors (§3.3)", me?.kem === pq.kem.reader.kem && me?.kemSig === pq.kem.reader.kemSig, JSON.stringify({ kem: me?.kem?.slice(0, 16), kemSig: me?.kemSig }))
     }
     // 3. The self-only identity opens every field the reference sealed and refuses what it refused.
     if (await login(pl.identity.mnemonic, pl.identity.address, "self-only identity")) {

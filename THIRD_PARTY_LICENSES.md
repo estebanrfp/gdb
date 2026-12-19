@@ -13,16 +13,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 2. ethers
-
-- **License**: [MIT License](https://opensource.org/licenses/MIT)
-- **Source**: [GitHub Repository](https://github.com/ethers-io/ethers.js)
-- **Bundled in**: `sm.min.js`, `genossrv.min.js`
-- **Full text**: [licenses/ethers-license.txt](licenses/ethers-license.txt)
-
----
-
-### 3. @noble/hashes
+### 2. @noble/hashes
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/paulmillr/noble-hashes)
@@ -31,16 +22,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 4. aes-js
-
-- **License**: [MIT License](https://opensource.org/licenses/MIT)
-- **Source**: [GitHub Repository](https://github.com/ricmoo/aes-js)
-- **Bundled in**: `sm.min.js`, `genossrv.min.js`
-- **Full text**: [licenses/aes-js-license.txt](licenses/aes-js-license.txt)
-
----
-
-### 5. werift
+### 3. werift
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/shinyoshiaki/werift-webrtc)
@@ -49,7 +31,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 6. libwebrtc (portions ported in werift)
+### 4. libwebrtc (portions ported in werift)
 
 - **License**: [BSD 3-Clause License](https://opensource.org/licenses/BSD-3-Clause), with an additional patent grant
 - **Source**: [WebRTC Repository](https://webrtc.googlesource.com/src)
@@ -58,7 +40,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 7. multicast-dns
+### 5. multicast-dns
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/mafintosh/multicast-dns)
@@ -67,7 +49,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 8. dns-packet
+### 6. dns-packet
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/mafintosh/dns-packet)
@@ -76,7 +58,7 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 9. @leichtgewicht/ip-codec
+### 7. @leichtgewicht/ip-codec
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/martinheidegger/ip-codec)
@@ -85,11 +67,29 @@ This project includes third-party dependencies with the following licenses. Each
 
 ---
 
-### 10. thunky
+### 8. thunky
 
 - **License**: [MIT License](https://opensource.org/licenses/MIT)
 - **Source**: [GitHub Repository](https://github.com/mafintosh/thunky)
 - **Bundled in**: `genossrv.min.js`
 - **Full text**: [licenses/thunky-license.txt](licenses/thunky-license.txt)
+
+---
+
+### 9. @noble/post-quantum
+
+- **License**: [MIT License](https://opensource.org/licenses/MIT)
+- **Source**: [GitHub Repository](https://github.com/paulmillr/noble-post-quantum)
+- **Bundled in**: `sm.min.js`
+- **Full text**: [licenses/noble-post-quantum-license.txt](licenses/noble-post-quantum-license.txt)
+
+---
+
+### 10. BIP-39 English word list
+
+- **License**: [MIT License](https://opensource.org/licenses/MIT)
+- **Source**: [bitcoin/bips, `bip-0039/english.txt`](https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt) — BIP-39, by Marek Palatinus, Pavol Rusnak, Aaron Voisine and Sean Bowe
+- **Bundled in**: `sm.min.js`, `genossrv.min.js`
+- **Full text**: [licenses/bip39-wordlist-license.txt](licenses/bip39-wordlist-license.txt)
 
 ---

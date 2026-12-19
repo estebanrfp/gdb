@@ -252,6 +252,10 @@ DECRYPTED values — `query`, `field`, `order`, `$limit`; returns
 `{"results":[…]}`, each row carrying `decryptable`) and `gdb_sm_remove`
 (`db.sm.remove`: the internal prefix is added for you), the `gdb_acls_*`
 family, and `gdb_assign_role` (superadmin-gated by every verifier).
+`gdb_acls_grant`, `gdb_acls_revoke` and `gdb_assign_role` normalise the
+address to EIP-55 — 40 hex digits in any case, `0x` optional — and refuse
+anything else, except `gdb_acls_revoke`, which removes text that is not an
+address as written.
 The identity is fixed per handle — the `sm` block of the open cfg names
 it, and a session change is a new handle: the browser's `login` /
 `clearSecurity` are session UI, which a native process does not have.

@@ -1,8 +1,8 @@
 # GenosDB Cryptographic Protocol Specification
 
-**Applies to:** `genosdb@0.36.1` (browser bundle), GenosRTC as shipped inside it, GenosSRV 1:1 port.
+**Applies to:** `genosdb@0.39.0` (browser bundle), GenosRTC as shipped inside it, GenosSRV 1:1 port.
 **Status:** protocol description, written from the source and checked against the published bundle. Not an audit.
-**Last revised:** 2026-09-20 — the protocol as shipped in 0.36.1.
+**Last revised:** 2026-12-19 — the protocol as shipped in 0.39.0.
 
 ---
 
@@ -20,7 +20,7 @@ Two things this document does not do: it does not claim the implementation is fr
 
 | In scope | Out of scope |
 |---|---|
-| Identity: key generation, addresses, publication of public keys | Bugs in the underlying libraries (ethers, @noble/curves, Web Crypto) |
+| Identity: key generation, addresses, publication of public keys | Bugs in the underlying libraries (@noble/curves, @noble/hashes, @noble/post-quantum, Web Crypto) |
 | Operation signing and verification | Availability of relays or peers |
 | Authorization: roles, ownership, per-node access, receipts | A stolen mnemonic or an unlocked device (the identity itself) |
 | Ordering, replay and time bounds | Side channels inside the browser |
@@ -35,16 +35,19 @@ Two things this document does not do: it does not claim the implementation is fr
 
 | Purpose | Primitive | Parameters | Library |
 |---|---|---|---|
-| Identity keys | secp256k1 | 32-byte private key, 33-byte compressed public key | ethers 6.17 (`@noble/curves` underneath) |
-| Address | keccak256 | last 20 bytes of `keccak256(uncompressed pubkey minus 0x04)`, EIP-55 checksum | ethers |
-| Operation signatures | ECDSA over secp256k1, EIP-191 (`personal_sign`) | 65-byte `r‖s‖v`, public-key recovery | ethers `signMessage` / `verifyMessage` |
-| Message hash | keccak256 | `"\x19Ethereum Signed Message:\n" ‖ len ‖ message` | ethers `hashMessage` |
+| Identity keys | secp256k1 | 32-byte private key, 33-byte compressed public key | `@noble/curves` 2.5 |
+| Address | keccak256 | last 20 bytes of `keccak256(uncompressed pubkey minus 0x04)`, EIP-55 checksum | `@noble/hashes` 2.5 |
+| Operation signatures | ECDSA over secp256k1, EIP-191 (`personal_sign`) | 65-byte `r‖s‖v`, public-key recovery | `@noble/curves` 2.5 |
+| Message hash | keccak256 | `"\x19Ethereum Signed Message:\n" ‖ len ‖ message` | `@noble/hashes` 2.5 |
 | Record encryption | AES-256-GCM | 96-bit random IV, default 128-bit tag | Web Crypto |
-| Key envelopes | ECDH over secp256k1 → HKDF-SHA-256 → AES-256-GCM | ephemeral sender key per envelope; `info` binds the purpose and both public keys; format v2 | ethers `computeSharedSecret` + Web Crypto |
-| Key protection (WebAuthn) | HKDF-SHA-256 → AES-256-GCM | salt = credential id, info `"genosdb/webauthn/wrap/v3"`; non-extractable key | Web Crypto |
-| Self-only field encryption | HKDF-SHA-256 → AES-256-GCM | info `"genosdb/self-encrypt/v3"`, no salt; format v3 | Web Crypto |
+| Key envelopes | ECDH over secp256k1 → HKDF-SHA-256 → AES-256-GCM | ephemeral sender key per envelope; `info` binds the purpose and both public keys; format v2 | `@noble/curves` 2.5 + Web Crypto |
+| Post-quantum root | HKDF-SHA-256 of the BIP-39 seed | info `"genosdb/pq-root/v1"`, no salt, 32 bytes; the private key cannot give it back (§3.3) | Web Crypto |
+| Hybrid key envelopes | ECDH over secp256k1 + ML-KEM-768 (FIPS 203) → HKDF-SHA-256 → AES-256-GCM | ML-KEM key derived from the post-quantum root, published signed by the identity (§3.3); format v3 (§7.6) | `@noble/post-quantum` 0.8 + Web Crypto |
+| Own key envelope | HKDF-SHA-256 → AES-256-GCM | info `"genosdb/envelope/v4"` ‖ the identity's public key, over the post-quantum root, no salt; no key agreement, no decapsulation; format v4 (§7.6) | Web Crypto |
+| Key protection (WebAuthn) | HKDF-SHA-256 → AES-256-GCM | salt = credential id, info `"genosdb/webauthn/wrap/v4"` over the private key and the root (v3: a private key wrapped before it); non-extractable key | Web Crypto |
+| Self-only field encryption | HKDF-SHA-256 → AES-256-GCM | info `"genosdb/self-encrypt/v4"` over the post-quantum root, no salt; format v4 (v3, over the private key, still read) | Web Crypto |
 | Hardware secret | WebAuthn PRF extension | salt `"genosdb/webauthn/prf/v1"` | platform authenticator |
-| Mnemonic | BIP-39 → BIP-32 | seed = PBKDF2-HMAC-SHA-512, 2 048 rounds, as the standard fixes it; path `m/44'/60'/0'/0/0` | ethers `HDNodeWallet` |
+| Mnemonic | BIP-39 → BIP-32 | seed = PBKDF2-HMAC-SHA-512, 2 048 rounds, as the standard fixes it; path `m/44'/60'/0'/0/0` | `@noble/hashes` 2.5 + `@noble/curves` 2.5 |
 | Signaling identity | Schnorr over secp256k1 (BIP-340), NIP-01 events | ephemeral, per page session | `@noble/curves` |
 | Signaling encryption | AES-256-GCM | key from SHA-256 or PBKDF2 (100 000) — see §9.4 | Web Crypto |
 | Topic derivation | SHA-1 | identifier only, not a security function | Web Crypto |
@@ -52,9 +55,9 @@ Two things this document does not do: it does not claim the implementation is fr
 | Randomness | `crypto.getRandomValues` | all keys, IVs, challenges, peer ids | Web Crypto |
 | Serialization before encryption | MessagePack, then DEFLATE | zlib container (RFC 1950) | the engine's own codec, `CompressionStream` |
 
-Every cryptographic operation runs in the browser's Web Crypto API or in `@noble/curves`. GenosDB ships **no** cryptographic implementation of its own.
+GenosDB ships no cryptographic primitives of its own: hashing, HMAC, PBKDF2, curve arithmetic, ECDSA, ML-KEM and AES come from the noble libraries and Web Crypto. The standard compositions on top — BIP-39, BIP-32, EIP-55 and EIP-191 — are a few lines each in the engine, pinned by the official test vectors where the standard publishes them (BIP-39, BIP-32, EIP-55) and by the recorded answers of ethers 6.17.0, which they replaced; the Rust port derives and signs the same keys, addresses and signatures.
 
-One rule governs key derivation: a key derived from a high-entropy secret — an ECDH point, a private key, an authenticator's PRF output — comes from HKDF-SHA-256 with a purpose string, so no secret yields a key outside the context it was derived for; PBKDF2 appears only where a human secret is stretched, the BIP-39 phrase and the room password (§9.4). Every sealed format carries a version, and a format this release does not write is refused with its reason, never opened.
+One rule governs key derivation: a key derived from a high-entropy secret — an ECDH point, a private key, a seed (for the post-quantum root; the signing key follows BIP-32, §3.1), an authenticator's PRF output — comes from HKDF-SHA-256 with a purpose string, so no secret yields a key outside the context it was derived for; PBKDF2 appears only where a human secret is stretched, the BIP-39 phrase and the room password (§9.4). Every sealed format carries a version, and a format this release does not write is refused with its reason, never opened.
 
 ---
 
@@ -62,7 +65,7 @@ One rule governs key derivation: a key derived from a high-entropy secret — an
 
 ### 3.1 Key generation
 
-A new identity is an Ethereum-compatible wallet: `Wallet.createRandom()` produces a BIP-39 mnemonic from 128 bits of `crypto.getRandomValues` entropy, and the private key is derived along BIP-32 path `m/44'/60'/0'/0/0`. Recovery from a mnemonic follows the same path. The mnemonic is held in memory only while the session is volatile (§8.5); it is never written to storage by the library.
+A new identity is an Ethereum-compatible wallet: a BIP-39 mnemonic of twelve words encodes 128 bits of `crypto.getRandomValues` entropy, and the private key is derived along BIP-32 path `m/44'/60'/0'/0/0`. Recovery from a mnemonic follows the same path. Both start at the phrase's **BIP-39 seed** — 64 bytes, PBKDF2-HMAC-SHA-512 as the standard fixes it, with an empty passphrase — which also yields, along a path of its own, the identity's post-quantum root (§3.3). The mnemonic is held in memory only while the session is volatile (§8.5); it is never written to storage by the library. A passkey keeps the private key and the root, wrapped (§8.2), not the seed.
 
 ### 3.2 Address
 
@@ -72,7 +75,7 @@ The identity of every actor — user, peer, server — is its Ethereum address:
 address = EIP55( last_20_bytes( keccak256( uncompressed_pubkey[1..65] ) ) )
 ```
 
-All addresses are normalised with EIP-55 checksum before comparison. Two addresses that differ only in case are the same identity.
+Of the addresses a developer passes, only those given to `superAdmins`, `assignRole`, `grant` and `revoke` are normalised to EIP-55. When it verifies and authorises what arrives, a receiver never normalises an address in it — an operation's own two (§5.1), the one a superadmin grant names (§5.6), an owner, a collaborator, the address in a `user:` id, the `from` of a signed value (§6.5): it compares them as text, so only the EIP-55 spelling names anyone.
 
 ### 3.3 Public key publication
 
@@ -84,9 +87,24 @@ user:<address>  →  { ethAddress, role, pub: "0x02…|0x03…", … }
 
 The key is self-verifying: before any use, `computeAddress(pub) === address` is checked. A forged `pub` in a role node can only fail that check; it cannot redirect an envelope to a different key.
 
+Next to it, an identity publishes an **ML-KEM-768** public key (FIPS 203) and the proof that it signed it:
+
+```
+seed    := BIP-39 seed of the phrase (§3.1)                         // 64 bytes
+pqRoot  := HKDF-SHA-256( ikm = seed, salt = ∅, info = "genosdb/pq-root/v1", L = 32 bytes )
+kemSeed := HKDF-SHA-256( ikm = pqRoot, salt = ∅, info = "genosdb/kem/v1", L = 64 bytes )
+(ek,dk) := ML-KEM-768.KeyGen( d = kemSeed[0..32], z = kemSeed[32..64] )   // derived, never stored
+user:<address>  →  { …, kem: 0x-hex(ek), kemSig: EIP-191 signature (§4.3) over
+                     "genosdb/kem/v1" ‖ SHA-256(ek) }               // 14 + 32 = 46 raw bytes
+```
+
+**Why a root of its own.** A quantum adversary recovers the private key from any public key — `r` in every envelope, `pub`, the recovery of any signature. What must stay closed to that adversary therefore derives from the seed, along a path the private key cannot walk back: never from the key. The root is as strong as the phrase — 128 bits for twelve words, the level of AES-128 against a quantum search.
+
+`kem` is 1,184 raw bytes in 0x-prefixed hex, like `pub`. Unlike `pub`, it does not hash to the address, and the role node is also written by others (a superadmin's `assignRole`, governance) — so a writer uses `kem` only if it decodes to 1,184 bytes, passes the encapsulation-key check of FIPS 203 (its §7.2: every coefficient below q) **and** `kemSig` recovers to `<address>`. A `kem` that fails any check is ignored, never trusted: the writer seals a classical v2 envelope instead (§7.6). The keypair is reproduced by the phrase and by a passkey, which keeps the root (§8.2): there is nothing new to back up. An identity known only by its private key — a passkey registered before the root existed, a private key protected without its phrase (§8.2) — has no root: it publishes `pub` alone, receives v2 envelopes and seals its own classically (§7.5, §7.6). A server peer publishes no key to encrypt to (§3.4). A session keeps `pub`, `kem` and `kemSig` published: whenever its role node arrives without them or with others — a role decided before the sign-in can land after it — it writes them again, until it signs out. It publishes by writing its own role node, so as the gate allows (§5.5): creating the node is free, rewriting one that exists takes a role that writes. An identity that is a `guest` under the default roles, and whose role node was written before it had a `kem`, publishes it once it holds a role that writes; until then it receives v2 envelopes. The signature is deterministic (RFC 6979), so an unchanged pair is never rewritten.
+
 ### 3.4 Server identity (GenosSRV)
 
-A server peer takes its key from `GDB_SM_KEY`: a BIP-39 mnemonic (derived along the default path) or a `0x`-prefixed private key. It has no WebAuthn and no session; it is always signed in. Canonicalization, signing and verification are a line-for-line port of the browser implementation, so a browser verifies a server operation exactly as it verifies any peer's. The server always adds its own address to the constitution it enforces (§5.3).
+A server peer takes its key from `GDB_SM_KEY`: a BIP-39 mnemonic (derived along the default path) or a `0x`-prefixed private key. It has no WebAuthn and no session; it is always signed in. It publishes no key to encrypt to — neither `pub` nor an ML-KEM key — so no record is sealed for a server identity (§7.4). Canonicalization, signing and verification are a line-for-line port of the browser implementation, so a browser verifies a server operation exactly as it verifies any peer's. The server always adds its own address to the constitution it enforces (§5.3).
 
 ---
 
@@ -122,7 +140,7 @@ The signed payload is the operation **without** `signature`, `originEthAddress` 
 ```
 message   = UTF8( canonical_json(payload) )
 digest    = keccak256( "\x19Ethereum Signed Message:\n" ‖ decimal(len(message)) ‖ message )
-signature = ECDSA_secp256k1_sign(digest)            // 65 bytes: r ‖ s ‖ v, hex
+signature = ECDSA_secp256k1_sign(digest)            // 65 bytes: r ‖ s ‖ v, 0x and lowercase hex
 ```
 
 This is EIP-191 `personal_sign`. Signing is deterministic (RFC 6979) with a low `s`; `v` is 27 or 28. The `v` byte makes the public key — and therefore the address — recoverable from `(digest, signature)` alone.
@@ -135,7 +153,7 @@ A signed operation carries three additional fields:
 { ...payload, originUser: <address>, originEthAddress: <address>, signature: <hex> }
 ```
 
-`originUser` is inside the signature; `originEthAddress` is outside it and must equal `originUser` after normalisation. The redundancy is deliberate: the signed copy proves authorship, the unsigned copy lets a receiver reject a malformed operation before paying for a recovery.
+Both are the signer's EIP-55 address. `originUser` is inside the signature; `originEthAddress` is outside it and must equal `originUser` character for character. The redundancy is deliberate: the signed copy proves authorship, the unsigned copy lets a receiver reject a malformed operation before paying for a recovery.
 
 ---
 
@@ -146,10 +164,10 @@ Every incoming operation passes two gates, on **every** path by which an operati
 ### 5.1 Signature verification (gate 1)
 
 1. `signature`, `originEthAddress` and `originUser` must all be present.
-2. Both addresses must parse and must be equal after EIP-55 normalisation.
+2. Both addresses must be the same text; neither is parsed or normalised.
 3. The payload is rebuilt (drop `signature`, `originEthAddress`, `base`), canonicalized, and the address recovered from the signature must equal `originEthAddress`.
 
-Any failure discards the operation — named `missing-fields`, `invalid-address`, `address-mismatch` or `invalid-signature`. The signature fields are **kept** on the operation after verification, because gate 2 re-verifies against the local node and persists them as provenance.
+A verifier reads a signature only in the form §4.3 writes — `0x` and 130 lowercase hex digits, `s` at most n/2, `v` 27 or 28 — and refuses any other spelling of it, so every engine reads the same signatures. Any failure discards the operation — named `missing-fields`, `address-mismatch` or `invalid-signature`. The signature fields are **kept** on the operation after verification, because gate 2 re-verifies against the local node and persists them as provenance.
 
 ### 5.2 Control messages and catch-up envelopes
 
@@ -222,7 +240,7 @@ Consequences:
 
 ### 5.6 Two policies applied before the gate
 
-- **Anti-superadmin:** an operation whose value assigns `role: "superadmin"` to an address not in the constitution is discarded regardless of who signed it.
+- **Anti-superadmin:** a live operation whose value assigns `role: "superadmin"` is discarded, whoever signed it, unless its `ethAddress` is the EIP-55 address of a constitution member, character for character; the rest of its batch applies. What a catch-up container carries is judged by gate 2 (§5.2), not by this policy.
 - **Welcome exception:** an unknown identity may create its **own** `user:<address>` node. The gate holds its role to `guest`, so the exception grants presence, not permission.
 
 ### 5.7 Provenance receipts
@@ -283,7 +301,7 @@ Every peer in a room replicates the whole graph — or, with a scope (`db.scope`
 
 ### 7.1 Content key
 
-Each encrypted node has a random 32-byte **content encryption key (CEK)** from `crypto.getRandomValues`. Updates by an authorized writer reuse the node's CEK so existing envelopes stay valid; a writer holding no envelope may never re-key (it would lock everyone else out).
+Each encrypted node has a random 32-byte **content encryption key (CEK)** from `crypto.getRandomValues`. Updates by an authorized writer reuse the node's CEK so existing envelopes stay valid; the owner's save that moves a record out of v2 takes a new one (§7.6); a writer holding no envelope may never re-key (it would lock everyone else out).
 
 ### 7.2 Sealing
 
@@ -326,12 +344,12 @@ wrapped     := AES-256-GCM(key = kek, iv, CEK)
 envelope    = { v: 2, p: compressed(eph.pub), i: iv, c: wrapped, r: compressed(readerPub) }
 ```
 
-The reader recomputes `kek` from `ECDH(readerPriv, p)` with its own compressed public key in `info`, and unwraps. `info` concatenates raw bytes: the 19-byte purpose, then the two 33-byte compressed keys. The ephemeral key is discarded; `r` is kept so the owner can re-wrap on rotation without re-reading the directory. Binding the purpose and both public keys into `info` means a shared secret never yields a key outside the envelope it was derived for. An envelope whose `v` is not `2` is refused with its reason: records sealed by an earlier release are re-saved, never opened.
+The reader recomputes `kek` from `ECDH(readerPriv, p)` with its own compressed public key in `info`, and unwraps. `info` concatenates raw bytes: the 19-byte purpose, then the two 33-byte compressed keys. The ephemeral key is discarded; `r` is kept so the owner can re-wrap on rotation without re-reading the directory. Binding the purpose and both public keys into `info` means a shared secret never yields a key outside the envelope it was derived for. An envelope whose `v` is not `2`, `3` or `4` (§7.6) is refused with its reason: records sealed before 0.36.0 are re-saved, never opened.
 
 ### 7.4 Grant and revoke
 
 - `grant(id, address, level)` — every level includes read. The owner unwraps its own envelope, obtains the CEK, and adds an envelope for the new reader using the `pub` published on that reader's role node (a reader who has never signed in has no `pub` and cannot be granted yet).
-- `revoke(id, address)` — the owner decrypts, generates a **new CEK**, re-seals the record, and re-wraps for the remaining readers only. From that write on, the revoked identity holds bytes it cannot open, no matter which peer relays them.
+- `revoke(id, address)` — the owner decrypts, generates a **new CEK**, re-seals the record, and re-wraps for the remaining readers only. From that write on, the revoked identity holds bytes it cannot open, no matter which peer relays them. The owner's own address is refused: its envelope is the one every later grant, revoke and save opens.
 
 Revocation is **forward-only by nature**: what a reader could decrypt while authorized, it may have copied. Rotation protects everything written after.
 
@@ -340,19 +358,53 @@ Revocation is **forward-only by nature**: what a reader could decrypt while auth
 A separate path for values only their author will ever read — a field of an otherwise plain node:
 
 ```
-kek        = HKDF-SHA-256( ikm = private key bytes, salt = ∅,
-                           info = "genosdb/self-encrypt/v3" ) → AES-256-GCM (non-extractable)
+kek        = HKDF-SHA-256( ikm = pqRoot (§3.3), salt = ∅,
+                           info = "genosdb/self-encrypt/v4" ) → AES-256-GCM (non-extractable)
 plaintext  = DEFLATE( MessagePack(value) )
-output     = { iv: <hex 12 bytes>, encrypted: <hex>, type: "aes-gcm-self-ssm-v3" }
+output     = { iv: <hex 12 bytes>, encrypted: <hex>, type: "aes-gcm-self-ssm-v4" }
 ```
 
-The derivation is deterministic from the private key and the purpose string, so the same identity always derives the same key. No envelope exists; nobody else can be granted access. A field whose `type` is not `aes-gcm-self-ssm-v3` is refused by its tag before any key is derived.
+The derivation is deterministic from the root and the purpose string, so the same identity always derives the same key — and the private key cannot. No envelope exists; nobody else can be granted access. Format v3 — the same pipeline under HKDF of the private key bytes, info `"genosdb/self-encrypt/v3"`, tag `aes-gcm-self-ssm-v3` — is still read, and written only by a session without a root (§3.3); a v4 field reaching such a session is refused with the way out: sign in with the phrase, protect the passkey again. A field whose `type` is neither is refused by its tag before any key is derived.
 
 ---
 
+### 7.6 Post-quantum envelopes (v3, v4)
+
+When the reader's role node carries a `kem` that verifies (§3.3), the envelope adds one ML-KEM-768 encapsulation to the ECDH of §7.3:
+
+```
+eph, shared := as in §7.3                                        // x-coordinate, 32 bytes
+(k, ss)     := ML-KEM-768.Encaps(ek)                             // k: 1,088 bytes, ss: 32 bytes
+kek         := HKDF-SHA-256( ikm = shared ‖ ss, salt = ∅,
+                             info = "genosdb/envelope/v3" ‖ compressed(eph.pub) ‖ compressed(readerPub) ‖ SHA-256(k) )
+iv, wrapped := as in §7.3
+
+envelope    = { v: 3, p: compressed(eph.pub), k: k, i: iv, c: wrapped, r: compressed(readerPub) }
+```
+
+The reader decapsulates `k` with the `dk` its root yields (§3.3), recomputes `kek` and unwraps; a `k` that is not 1,088 bytes is refused, and so is a v3 envelope reaching a session without a root, with the way out. `info` binds the ciphertext through its SHA-256, which keeps `info` within the 1,024 bytes the strictest WebCrypto implementation accepts (Node's). Opening a v3 envelope needs both the ECDH secret and the ML-KEM secret, and the ML-KEM key comes from the root, which the private key cannot give back: an adversary who records the envelope today and later recovers the reader's private key from `r` with a quantum computer still faces ML-KEM-768 and the phrase's 128 bits (harvest-now-decrypt-later; `verify.mjs` checks that nothing derived from the private key opens the vector, §13).
+
+The owner's own envelope takes no public key at all:
+
+```
+kek         := HKDF-SHA-256( ikm = pqRoot (§3.3), salt = ∅,
+                             info = "genosdb/envelope/v4" ‖ compressed(ownPub) )
+iv, wrapped := as in §7.3
+
+envelope    = { v: 4, i: iv, c: wrapped, r: compressed(ownPub) }
+```
+
+Only the root opens it — one key per identity, a random IV per envelope, as for self-only fields (§7.5) — so nothing derived from the private key does, and opening one's own record involves no key agreement and no decapsulation. It is 93 bytes where a v3 envelope is 1,214. `r` is kept, as in §7.3, so a rotation re-wraps every envelope the same way; the opener derives `kek` with its own public key, never the field. A v4 envelope reaching a session without a root is refused with the way out.
+
+- **Which envelope is written.** `db.sm.put` wraps the owner's own envelope in v4 under its root — a session without one seals its own in v2, never to a `kem` read back from its role node; `grant` reads and verifies the reader's `kem`; `revoke` re-reads each remaining reader's `kem` from its role node (it is never kept in the envelope). A reader with no usable `kem` — none, not signed by them, or failing the FIPS 203 check — gets v2, with a warning in the debug log, instead of the write failing; one such reader never blocks a write that wraps for others.
+- **A record is as closed as its weakest envelope.** One v2 envelope leaves the record's key, and everything sealed under it, at the classical level. A record with no v2 envelope has a key no classical envelope carried.
+- **Upgrading.** While a record holds a v2 envelope, the owner's save checks whether every reader can leave v2 — a usable `kem`, or for its own envelope the root. When all can, it takes a new content key and wraps it for everyone, v3 for readers and v4 for itself: a `revoke` that removes nobody. Until then the envelopes stay as they are. An envelope is never replaced by another around the same key: `grant` leaves the envelope of a reader that already holds one. A collaborator's save leaves the envelopes as the owner left them — the gate refuses anything else (§5.5).
+- **Downgrade.** Whoever can write `user:<address>` can remove or spoil its `kem` and so make writers fall back to v2 for that reader — as can whoever keeps a writer's copy of that node from updating. A v2 envelope is as open to the adversary of this section as one written before v3; nobody can make a writer seal to a key of their choosing.
+- **Scope.** v3 and v4 protect what is recorded against a passive adversary. Operation signatures (§4.3), `kemSig` and signed values (§6.5) stay ECDSA secp256k1: identity and authorization are **not** post-quantum, and an adversary able to forge signatures could publish a `kem` of their own for a reader. Peers that only read v2 cannot open v3 or v4 envelopes.
+
 ## 8. Key protection at rest: WebAuthn
 
-The private key must survive page reloads without being stored in the clear. GenosDB wraps it under a key that only the platform authenticator can reproduce.
+The identity must survive page reloads without being stored in the clear. GenosDB wraps its private key and its post-quantum root (§3.1, §3.3) — not the seed both derive from — under a key that only the platform authenticator can reproduce.
 
 ### 8.1 Registration
 
@@ -376,29 +428,31 @@ The wrapping secret is the **32-byte PRF output** the authenticator returns for 
 ```
 wrapKey = HKDF-SHA-256( ikm = PRF secret,
                         salt = credential id,
-                        info = "genosdb/webauthn/wrap/v3" ) → AES-256-GCM (non-extractable)
-stored  = { iv: <base64url 12 bytes>, ciphertext: AES-256-GCM(wrapKey, iv, private key) }
+                        info = "genosdb/webauthn/wrap/v4" ) → AES-256-GCM (non-extractable)
+stored  = { v: 4, iv: <base64url 12 bytes>, ciphertext: AES-256-GCM(wrapKey, iv, privateKey ‖ pqRoot) }   // 32 + 32 bytes
 ```
+
+Unwrapped, the first 32 bytes are the private key and the last 32 the root. The seed is not kept: a passkey holds what this identity uses, not what else the phrase derives. A private key handed to `protectCurrentIdentityWithWebAuthn` without its phrase, and every passkey registered before the root existed, keep the earlier form: `{ iv, ciphertext }` without `v`, the 32-byte private key under info `"genosdb/webauthn/wrap/v3"`. It still signs in, with no root (§3.3); signing in with the phrase once and protecting the passkey again writes v4.
 
 ### 8.3 Storage layout
 
 | Store | Key | Content |
 |---|---|---|
-| `localStorage` | `gdb_ethereum_material_encrypted_webauthn_v3` | `{ iv, ciphertext }` — the wrapped private key |
+| `localStorage` | `gdb_ethereum_material_encrypted_webauthn_v3` | `{ v: 4, iv, ciphertext }` — the wrapped private key and root (without `v`: a private key wrapped before it) |
 | `localStorage` | `gdb_webauthn_registration_details_v3` | `{ credentialIdBase64Url }` |
 | `sessionStorage` | `gdb_webauthn_session_secret_v3` | the PRF secret, for the life of the tab — never written with `sm: { resume: false }` |
 
-Nothing the page persists decrypts the key. The PRF secret lives in the tab's session storage — which the browser may keep to restore that tab and drops with it — so a reload resumes silently and a new tab or session asks the authenticator again. An application that wants no secret outside the authenticator sets `sm: { resume: false }`: every page load then asks the authenticator, and the secret is never written anywhere. In either mode the library keeps no copy of the secret once the key is unwrapped: it holds the private key, for signing, and the credential id.
+Nothing the page persists decrypts the key. The PRF secret lives in the tab's session storage — which the browser may keep to restore that tab and drops with it — so a reload resumes silently and a new tab or session asks the authenticator again. An application that wants no secret outside the authenticator sets `sm: { resume: false }`: every page load then asks the authenticator, and the secret is never written anywhere. In either mode the library keeps no copy of the secret once the seed is unwrapped: it holds the private key, for signing, the root, and the credential id.
 
 ### 8.4 Login
 
 `navigator.credentials.get` with a fresh 32-byte random challenge, `allowCredentials` restricted to the stored credential id, `userVerification: required`, and the PRF extension. The library checks that the returned `rawId` equals the stored id and that `clientDataJSON.challenge` equals the challenge it issued, then derives the wrapping key from the PRF result.
 
-**The assertion signature itself is not verified locally, by design.** There is no relying-party session to protect and no stored authenticator public key: the only product of the assertion the library consumes is the PRF secret, and that secret is what AES-256-GCM authenticates when it unwraps the private key. An assertion that did not come from the registered authenticator yields a secret that opens nothing, so a verified signature would deny an attacker nothing the decryption does not already deny. The protection comes from the fact that the PRF secret exists nowhere but inside the authenticator.
+**The assertion signature itself is not verified locally, by design.** There is no relying-party session to protect and no stored authenticator public key: the only product of the assertion the library consumes is the PRF secret, and that secret is what AES-256-GCM authenticates when it unwraps the key. An assertion that did not come from the registered authenticator yields a secret that opens nothing, so a verified signature would deny an attacker nothing the decryption does not already deny. The protection comes from the fact that the PRF secret exists nowhere but inside the authenticator.
 
 ### 8.5 Mnemonic sessions
 
-A session opened from a mnemonic holds the key in memory only. It is not written to any storage; it ends with the page. Opening a second database re-initialises the Security Manager and clears the active signer.
+A session opened from a mnemonic holds the key and the root in memory only. It is not written to any storage; it ends with the page. Opening a second database re-initialises the Security Manager and clears the active signer.
 
 ---
 
@@ -456,7 +510,7 @@ The topology — cell assignment, bridge election, succession — is a pure func
 | Graph (nodes, values, receipts) | OPFS, `<db>_graph.msgpack` | **No**, except values sealed by §7 |
 | Operation log (sliding window) | `localStorage`, `gdb_oplog_<db>` | No; removals in it carry the signed value in clear |
 | Global timestamp | `localStorage`, `<db>_time` | No |
-| Private key | `localStorage` | Yes — §8 (AES-256-GCM under the WebAuthn-derived key) |
+| Private key and post-quantum root (or the key alone, protected without its phrase) | `localStorage` | Yes — §8 (AES-256-GCM under the WebAuthn-derived key) |
 | PRF secret | `sessionStorage` | No — session-scoped by design; absent with `sm: { resume: false }` |
 | Signaling relay list | `localStorage`, `genosrtc_relays` | No |
 
@@ -474,11 +528,11 @@ Each of these is pinned by a conformance test in `SECURITY.md` and follows from 
 4. Read access to encrypted records is cryptographic: a grant wraps a key, a revoke rotates it.
 5. An expired role is a guest on every peer.
 6. A clock more than two hours ahead applies nothing and moves no clock.
-7. A passkey protects the private key with a secret only the authenticator yields, or is refused; nothing the page persists decrypts the key, and an application may keep the secret out of the tab altogether.
+7. A passkey protects the identity's private key and post-quantum root — the key alone, when protected without the phrase — with a secret only the authenticator yields, or is refused; nothing the page persists decrypts the key, and an application may keep the secret out of the tab altogether.
 8. A server peer relays proofs, never authority: it verifies incoming operations and refuses roles it cannot verify against its constitution.
 9. An ephemeral-channel value verifies as its author within its window; a changed value, forged author or stale envelope verifies to nothing, and no graph operation passes for one.
 10. Catch-up envelopes and the hello are containers: never signed, never verified, without a clock of their own; only a signed and applied operation moves a receiver's clock.
-11. Every key derived from a secret is bound to its purpose by HKDF, every sealed format is versioned, and an earlier format is refused with its reason, never opened.
+11. Every key derived from a secret is bound to its purpose by HKDF, every sealed format is versioned, and a format this release does not write is refused with its reason, never opened.
 
 ---
 
@@ -510,9 +564,9 @@ A security model is defined as much by where it stops as by what it enforces. Th
 
 8. **Record encryption has no forward secrecy.** Reader keys are static — which is exactly what lets a reader who was offline open a record it was granted. Revocation rotates the content key and protects everything written after it; what a reader could open while authorized, it may have copied (§7.4).
 
-9. **What is not sealed is not encrypted at rest.** The graph in OPFS and the operation log in `localStorage` rely on browser origin isolation; records sealed with `sm.put` and the wrapped private key carry their own encryption (§10). The graph must be readable before any session exists, so encryption at rest, where offered, is a session-bound capability rather than a property of the graph store.
+9. **What is not sealed is not encrypted at rest.** The graph in OPFS and the operation log in `localStorage` rely on browser origin isolation; records sealed with `sm.put` and the wrapped key carry their own encryption (§10). The graph must be readable before any session exists, so encryption at rest, where offered, is a session-bound capability rather than a property of the graph store.
 
-10. **AES-GCM nonces are random 96-bit values, and a node's content key persists across its updates.** The standard bound of 2³² encryptions per key applies. It is orders of magnitude beyond any realistic update count for a single node, and it is stated because a bound exists.
+10. **AES-GCM nonces are random 96-bit values, and keys persist.** A node's content key persists across its updates, until a revoke or the owner's re-keying replaces it (§7.6); the key of an identity's self-only fields (§7.5) and the one that wraps its own envelopes (§7.6) persist with the identity. The standard bound of 2³² encryptions per key applies to each. It is orders of magnitude beyond any realistic count for a single node or a single identity, and it is stated because a bound exists.
 
 **Signaling and topology**
 
@@ -527,7 +581,7 @@ A security model is defined as much by where it stops as by what it enforces. Th
 Install the exact version and confirm the files are plain minified JavaScript:
 
 ```bash
-npm pack genosdb@0.36.1 && tar xzf genosdb-0.36.1.tgz
+npm pack genosdb@0.39.0 && tar xzf genosdb-0.39.0.tgz
 ls package/dist/            # gdb.min.js  sm.min.js  genosrtc.min.js …
 grep -c '_0x[0-9a-f]'  package/dist/sm.min.js     # 0 → no obfuscator patterns
 ```
@@ -543,10 +597,14 @@ grep -c 'name:"AES-GCM",length:256'                 sm.min.js
 grep -c 'name:"HKDF"'                               sm.min.js      # §7.3, §7.5, §8.2 — the one KDF for keys
 grep -c 'hash:"SHA-256"'                            sm.min.js
 grep -c 'genosdb/envelope/v2'                       sm.min.js      # §7.3 envelope purpose string
-grep -c 'genosdb/self-encrypt/v3'                   sm.min.js      # §7.5 purpose string
-grep -c 'aes-gcm-self-ssm-v3'                       sm.min.js      # §7.5 format tag
-grep -c 'genosdb/webauthn/wrap/v3'                  sm.min.js      # §8.2 purpose string
-grep -c 'PBKDF2'                                    sm.min.js      # 1: the BIP-39 seed inside ethers (§2), nothing else
+grep -c 'genosdb/self-encrypt/v4'                   sm.min.js      # §7.5 purpose string (v3 too)
+grep -c 'aes-gcm-self-ssm-v4'                       sm.min.js      # §7.5 format tag (v3 too)
+grep -c 'genosdb/webauthn/wrap/v4'                  sm.min.js      # §8.2 purpose string (v3 too)
+grep -c 'genosdb/pq-root/v1'                        sm.min.js      # §3.3 the post-quantum root
+grep -c 'genosdb/kem/v1'                            sm.min.js      # §3.3 the ML-KEM key and its proof
+grep -c 'genosdb/envelope/v3'                       sm.min.js      # §7.6 hybrid envelope purpose string
+grep -c 'genosdb/envelope/v4'                       sm.min.js      # §7.6 own envelope purpose string
+grep -c 'Bitcoin seed'                              sm.min.js      # §3.1 the BIP-32 master key (§2)
 grep -c 'getRandomValues(new Uint8Array(32))'       sm.min.js      # §7.1 CEK
 grep -c 'computeSharedSecret'                       sm.min.js      # §7.3 ECDH
 grep -c 'compressedPublicKey'                       sm.min.js      # §3.3, §7.3
@@ -560,7 +618,7 @@ grep -c 'superadmin'                                sm.min.js
 grep -c 'user:'                                     sm.min.js
 grep -c 'expiresAt'                                 sm.min.js
 grep -c 'kind:"app"'                                sm.min.js      # §6.5 envelope
-grep -c '6e4'                                       sm.min.js      # §6.5 60 000 ms window
+grep -c '=60000)=>'                                 sm.min.js      # §6.5 60 000 ms window
 grep -c '7200000'                                   gdb.min.js     # §6.2 two-hour bound
 grep -c 'physical'                                  gdb.min.js
 grep -c 'logical'                                   gdb.min.js
@@ -597,7 +655,7 @@ grep -c 'gdb_oplog_'                                gdb.min.js
 
 A reader who wants to go further can pretty-print any of these files (`npx prettier --parser babel sm.min.js`) and follow the same identifiers this document uses.
 
-The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vectors/`](tests/vectors/) carries the cryptographic subset of the conformance vectors the native port replays, produced by executing the reference engine with public test keys: canonical forms, signatures, verification verdicts, key envelopes, a sealed record, self-encrypted fields, signed values and clock sequences. `node tests/vectors/verify.mjs` (Node 20 or later; `npm install` in a clone, or `@noble/curves` and `@noble/hashes` beside the folder) re-derives every one of them from this document alone — WebCrypto, `@noble/curves`, `@noble/hashes`, a MessagePack reader of its own, no GenosDB code — prints one line per check and exits non-zero on the first byte that differs; `meta.json` pins the SHA-256 of the three bundle files the vectors were extracted beside, and `--dist <dir>` binds an extracted tarball's `dist/` to them. [`tests/vectors/verify.html`](https://estebanrfp.github.io/gdb/tests/vectors/verify.html) drives the published bundle itself through its public API over the same vectors, in the browser, with nothing to install.
+The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vectors/`](tests/vectors/) carries the cryptographic subset of the conformance vectors the native port replays, produced by executing the reference engine with public test keys: canonical forms, signatures, verification verdicts, key envelopes (classical, hybrid and the owner's own), the post-quantum root and its keys (`pq-envelope.json`), a sealed record, self-encrypted fields, signed values and clock sequences. `node tests/vectors/verify.mjs` (Node 20 or later; `npm install` in a clone, or `@noble/curves` 1.x, `@noble/hashes` 1.x and `@noble/post-quantum` 0.8 beside the folder) re-derives every one of them from this document alone — WebCrypto, `@noble/curves`, `@noble/hashes`, a MessagePack reader of its own, no GenosDB code — checks that nothing derived from a private key alone opens the post-quantum vectors (the key standing for what a quantum adversary recovers from its public key), prints one line per check and exits non-zero if any byte differs; `meta.json` pins the SHA-256 of the three bundle files the vectors were extracted beside, and `--dist <dir>` binds an extracted tarball's `dist/` to them. [`tests/vectors/verify.html`](https://estebanrfp.github.io/gdb/tests/vectors/verify.html) drives the published bundle itself through its public API over the same vectors, in the browser, with nothing to install.
 
 ---
 
@@ -611,3 +669,5 @@ The greps confirm the constants; the vectors confirm the arithmetic. [`tests/vec
 | 2026-09-20 | 0.36.1 | §5.5: a non-owner's write keeps the owner's policy (`owner`, `collaborators`, `_meta.keys`); the subject never carries `priority`; an existing un-owned node takes an owner only from a role that could delete it. |
 | 2026-11-11 | 0.37.0 | §7: with a scope a peer replicates the parts of the graph it chooses to be in, and any peer may be in any part; replication stays outside the security model. |
 | 2026-12-12 | 0.38.0 | §2: MessagePack is written by the engine's own codec and compressed by the browser's `CompressionStream`, the formats unchanged; ethers 6.17. §8.2: a passkey that is refused or cancelled leaves no session open. §13: the verifier reads MessagePack on its own, and the transport is checked by its BIP-340 tag. |
+| 2026-12-14 | 0.39.0 | §3.1, §3.3: the post-quantum root (HKDF of the BIP-39 seed, out of the private key's reach) and the identity's ML-KEM-768 key `kem` derived from it, with its proof `kemSig`. §7.5: self-only fields v4 under the root; v3 still read. §7.6: hybrid envelopes v3 (ECDH secp256k1 + ML-KEM-768) and the owner's own envelope v4, under the root; a record is as closed as its weakest envelope, and the owner's save re-keys it out of v2 once every reader can leave it. §8, §10, §12: a passkey keeps the private key and the root (v4). §2, §11: a format this release does not write is refused, never opened. §13: `pq-envelope.json`, its checks, and the check that a private key alone opens none of it. |
+| 2026-12-19 | 0.39.0 | §1, §2: keys, addresses, signatures and phrases on `@noble/curves` and `@noble/hashes` 2.5, with BIP-39, BIP-32, EIP-55 and EIP-191 the engine's own; ethers leaves, every format unchanged. §3.2, §4.3, §4.4, §5.1, §5.6: a verifier reads a signature only in the form §4.3 writes and compares as text an operation's two addresses and the one a superadmin grant names, as it does every address an operation carries; `invalid-address` goes; `grant` and `revoke` normalise the address a developer gives them, as `assignRole` does. §13: `Bitcoin seed` replaces `PBKDF2`, and `=60000)=>` replaces `6e4`. |

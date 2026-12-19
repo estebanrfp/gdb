@@ -16,6 +16,7 @@ A lightweight, decentralized graph database designed for modern web applications
 
 [![Tests](https://img.shields.io/badge/Tests-passing-brightgreen)](https://estebanrfp.github.io/gdb/tests/report.html)
 [![Security](https://img.shields.io/badge/security-socket.dev-success)](https://socket.dev/npm/package/genosdb)
+[![Post-Quantum Encrypted Records](https://img.shields.io/badge/encrypted%20records-post--quantum-success)](https://github.com/estebanrfp/gdb/blob/main/CRYPTOGRAPHY.md#76-post-quantum-envelopes-v3-v4)
 ![Project Status](https://img.shields.io/badge/status-stable--beta-blue)
 
 ![NPM Unpacked Size (with version)](https://img.shields.io/npm/unpacked-size/genosdb/latest)
@@ -110,6 +111,7 @@ Browser + GenosDB
 
 ### ✅ **Security**
 
+- Post-quantum encrypted records: hybrid ML-KEM-768 + ECDH key envelopes for every reader who has published an ML-KEM key; keys derived from your recovery phrase. [Spec](https://github.com/estebanrfp/gdb/blob/main/CRYPTOGRAPHY.md#76-post-quantum-envelopes-v3-v4)
 - Digital signature of critical operations
 - Real-time permission validation
 - Secure storage of roles in internal graph

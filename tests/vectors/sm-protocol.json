@@ -2,8 +2,8 @@
   "meta": {
     "generator": "tools/extract-sm-protocol.mjs",
     "reference": {
-      "genosdb": "60864321529a2adf89f59caae71eb34aa9dad357",
-      "genossrv": "8cead02e476eaedd06c4ae074fe88e7d9facf178"
+      "genosdb": "4956822ed0b92c896fcec6052540bfba88754d7b",
+      "genossrv": "3740e2be9e7cbcf0048a4f47bb01ef39fcf5f851"
     },
     "notes": "Verdicts from EXECUTING SoftwareSecurityManager.verifyIncomingOperations (real browser module) with pinned wallets/roles/clock; outgoing batches from GenosSRV signOps (1:1 signing port). Resolves TO-EXTRACT(sm-protocol-msgs); pins binary values through sign→verify; since genosdb 0.36.0 the hello and the catch-up envelopes are containers — admitted verbatim, never signed."
   },

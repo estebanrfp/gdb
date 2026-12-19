@@ -1,26 +1,26 @@
 {
   "purpose": "Reference pin for every vector in this directory (spec 012 §2; ROADMAP M0).",
-  "generated_at": "2026-12-12T20:20:26.471Z",
+  "generated_at": "2026-12-19T17:26:51.435Z",
   "references": {
     "genosdb": {
       "path": "../GenosDB",
-      "sha": "60864321529a2adf89f59caae71eb34aa9dad357",
-      "head": "2026-12-12 21:20:14 +0100",
-      "subject": "release: 0.38.1 — the Fallback Server takes `deltaSync` operations as an array or nothing",
+      "sha": "4956822ed0b92c896fcec6052540bfba88754d7b",
+      "head": "2026-12-19 18:26:43 +0100",
+      "subject": "docs: 0.39.0 — grant refuses text that is not an address, an entry a sender can forge drops alone, and the roadmap's 0.39.0 line",
       "dirty_files": []
     },
     "genossrv": {
       "path": "../GenosSRV",
-      "sha": "8cead02e476eaedd06c4ae074fe88e7d9facf178",
-      "head": "2026-12-12 21:20:14 +0100",
-      "subject": "release: 0.12.4 — mirror of the browser in genosdb 0.38.0: `deltaSync` operations are an array or nothing",
+      "sha": "3740e2be9e7cbcf0048a4f47bb01ef39fcf5f851",
+      "head": "2026-12-19 18:26:42 +0100",
+      "subject": "docs: 0.12.5 — an op in a catch-up envelope whose kind or node is not text drops alone, in the changelog",
       "dirty_files": []
     }
   },
   "bundle": {
-    "dist/index.js": "c596e9c06aa28bdb7f7a89232deb5db62fa49fcf3b739561cef0de21f5119cc3",
-    "dist/gdb.min.js": "c02f9f6857bdf600b4dd0eb4c10328c9c602adb219f746215b9aff354446282a",
-    "dist/sm.min.js": "759f032c53fcfbf4dd17c7c3c8b819fc0c2b47ffa4eba6071292d626db5fb9c1"
+    "dist/index.js": "d524fe8ad0145b209b7d470f6c8ce9e5cfeaef3007f10d327c7e358707860bb8",
+    "dist/gdb.min.js": "63585e4c2060233857cf0c2eaa932323b427ba3eb4312a200919592cfe9c82a3",
+    "dist/sm.min.js": "0acf640a65e25ddb3274267c688e514012045a5ca31d7a89b5299b2bd6b49770"
   },
   "environment": {
     "runtime": "bun 1.3.10",

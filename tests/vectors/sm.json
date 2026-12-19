@@ -2,8 +2,8 @@
   "meta": {
     "generator": "tools/extract-sm.mjs",
     "reference": {
-      "genosdb": "60864321529a2adf89f59caae71eb34aa9dad357",
-      "genossrv": "8cead02e476eaedd06c4ae074fe88e7d9facf178"
+      "genosdb": "4956822ed0b92c896fcec6052540bfba88754d7b",
+      "genossrv": "3740e2be9e7cbcf0048a4f47bb01ef39fcf5f851"
     },
     "notes": "Reference: GenosSRV sm-server.js (1:1 wire port of browser SSM, per its header). Keys are public Hardhat TEST keys. Signatures are RFC-6979 deterministic (double-run asserted). signOps pass-through asserted."
   },
@@ -458,6 +458,72 @@
       "expected": {
         "ok": false,
         "reason": "invalid-signature"
+      }
+    },
+    {
+      "name": "verify-origin-eth-address-lowercase",
+      "input": {
+        "type": "upsert",
+        "id": "doc:1",
+        "value": {
+          "title": "Hola",
+          "n": 2
+        },
+        "timestamp": {
+          "physical": 1750000000000,
+          "logical": 7
+        },
+        "originUser": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "originEthAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "signature": "0x7d1d4d795736c86b19750f09f9fb602585c623e6b2494b76f60493a60244283a53c1b9b51bc701b6431702e32ab5feb1f500bd93a5beee8e7fe219a4dd1bdcfc1b"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "address-mismatch"
+      }
+    },
+    {
+      "name": "verify-origin-eth-address-checksum-broken",
+      "input": {
+        "type": "upsert",
+        "id": "doc:1",
+        "value": {
+          "title": "Hola",
+          "n": 2
+        },
+        "timestamp": {
+          "physical": 1750000000000,
+          "logical": 7
+        },
+        "originUser": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "originEthAddress": "0xF39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "signature": "0x7d1d4d795736c86b19750f09f9fb602585c623e6b2494b76f60493a60244283a53c1b9b51bc701b6431702e32ab5feb1f500bd93a5beee8e7fe219a4dd1bdcfc1b"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "address-mismatch"
+      }
+    },
+    {
+      "name": "verify-origin-eth-address-icap",
+      "input": {
+        "type": "upsert",
+        "id": "doc:1",
+        "value": {
+          "title": "Hola",
+          "n": 2
+        },
+        "timestamp": {
+          "physical": 1750000000000,
+          "logical": 7
+        },
+        "originUser": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "originEthAddress": "XE90SGHMIMLXXVYZDHFCOCE17IR4BLCSPYE",
+        "signature": "0x7d1d4d795736c86b19750f09f9fb602585c623e6b2494b76f60493a60244283a53c1b9b51bc701b6431702e32ab5feb1f500bd93a5beee8e7fe219a4dd1bdcfc1b"
+      },
+      "expected": {
+        "ok": false,
+        "reason": "address-mismatch"
       }
     }
   ]

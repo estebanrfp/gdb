@@ -2,8 +2,8 @@
   "meta": {
     "generator": "tools/extract-hlc.mjs",
     "reference": {
-      "genosdb": "60864321529a2adf89f59caae71eb34aa9dad357",
-      "genossrv": "8cead02e476eaedd06c4ae074fe88e7d9facf178"
+      "genosdb": "4956822ed0b92c896fcec6052540bfba88754d7b",
+      "genossrv": "3740e2be9e7cbcf0048a4f47bb01ef39fcf5f851"
     },
     "notes": "Canonical: GenosDB browser HybridClock. GenosSRV copy cross-checked equivalent on all regular cases; NaN divergence recorded. `log` global stubbed (warn path, no state effect). nan-fields case: NaN serializes as null in JSON — reconstruct NaN when replaying."
   },

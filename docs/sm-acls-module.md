@@ -133,7 +133,7 @@ Grants a permission to a user for a specific node. Only the owner can grant perm
 
 **Parameters:**
 - `nodeId` (string): The node ID
-- `userAddress` (string): Ethereum address of the user
+- `userAddress` (string): Ethereum address of the user — lower case, upper case or EIP-55; stored in its EIP-55 form
 - `permission` (string): `'read'`, `'write'`, or `'delete'`
 
 **Returns:** `Promise<void>`
@@ -149,7 +149,7 @@ Revokes all permissions from a user for a specific node. Only the owner can revo
 
 **Parameters:**
 - `nodeId` (string): The node ID
-- `userAddress` (string): Ethereum address of the user
+- `userAddress` (string): Ethereum address of the user — lower case, upper case or EIP-55; any other string is removed as written
 
 **Returns:** `Promise<void>`
 
@@ -216,7 +216,7 @@ console.log(permissions);
 
 ACL nodes created with `acls.set` are the **public variant**: their values replicate readable to the whole room, stay queryable with `db.map`, and the ACL controls who may *change* them. When the content itself must be confidential, create the record with `db.sm.put` instead — the same `grant`/`revoke` calls then manage **encryption**, not just permission entries:
 
-- The record is sealed with a random per-node content key; each authorized reader holds that key wrapped to their public key (a *key envelope* stored on the node).
+- The record is sealed with a random per-node content key; each authorized reader holds that key in a *key envelope* stored on the node — wrapped to their public keys, hybrid ECDH + ML-KEM-768 when the reader has published an ML-KEM key and ECDH alone otherwise; the owner's own, under a key derived from its recovery phrase. A record is as closed as its weakest envelope.
 - `grant(nodeId, address, permission)` adds an envelope — every permission level includes read. The target must have signed in at least once, so their `user:` node carries their verifiable public key.
 - `revoke(nodeId, address)` **rotates the content key**, re-encrypts the record, and re-wraps the new key for the remaining readers only. Everything written after the revocation is unreadable to the revoked identity on every peer, no matter who relays it.
 - `db.sm.get`/`db.sm.map` decrypt for any session holding an envelope; a `write`/`delete` collaborator updates the record with `db.sm.put` and the envelopes stay valid.

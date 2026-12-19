@@ -26,7 +26,7 @@ For detailed architecture: See docs/genosdb-features.md (features overview), doc
 - **Security**: WebAuthn for auth; RBAC/ACLs in SM module.
 
 ## Integration Points
-- **External Deps**: ethers for crypto; compression is the platform's own (CompressionStream).
+- **External Deps**: `@noble/curves`, `@noble/hashes` and `@noble/post-quantum` for crypto; compression is the platform's own (CompressionStream).
 - **Cross-Component**: GenosRTC integrates via rtc: true in gdb init; sync uses BroadcastChannel locally.
 - **Examples**: See examples/ for HTML demos (e.g., chat.html uses joinRoom from GenosRTC).
 

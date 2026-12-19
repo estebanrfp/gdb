@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.0] - 2026-12-19
+
+### Added
+
+- **Shared encrypted records saved from this release on are post-quantum: hybrid key envelopes (v3).** Each reader's content key is wrapped with ECDH secp256k1 and ML-KEM-768 (FIPS 203) together, both secrets through one HKDF-SHA-256. The ML-KEM key comes from the phrase along a path the private key cannot walk back, so an envelope recorded today stays closed even to an adversary who later recovers the private key from a public key with a quantum computer (harvest-now-decrypt-later). Nothing to enable: `db.sm.put`, `grant` and `revoke` use it for every reader that has published a usable key ([CRYPTOGRAPHY.md](CRYPTOGRAPHY.md) §3.3, §7.6).
+- **An identity signed in by its phrase has a post-quantum root and publishes an ML-KEM-768 key, signed by itself.** The root is an HKDF of the phrase's BIP-39 seed — nothing new to back up, and as strong as the phrase (128 bits for twelve words). The ML-KEM key derives from it and is published on `user:<address>` as `kem` with `kemSig`; a writer uses it only if it passes FIPS 203's key check and `kemSig` recovers to that address. A session keeps `pub`, `kem` and `kemSig` published until it signs out, by writing its own role node as its role allows: under the default roles, a `guest` whose role node predates this release publishes its key once it holds a role that writes.
+- **The owner's own envelope is symmetric (v4).** The content key is wrapped with AES-256-GCM under a key of the root — no public key, 93 bytes — so opening one's own record involves no key agreement and no decapsulation, and nothing derived from the private key opens it.
+- **A passkey keeps the private key and the root** (format v4) — never the seed they come from — so a passkey session holds the root as a phrase session does.
+
+### Changed
+
+- **Fields sealed with `encryptDataForCurrentUser` are format v4**, under the post-quantum root (`aes-gcm-self-ssm-v4`). v3 fields, keyed by the private key, keep opening, and stay under that key until the application seals them again.
+- **A reader without a usable ML-KEM key gets a classical v2 envelope** — no key, one they did not sign, or one FIPS 203 refuses — with a warning in the debug log, instead of the write failing or a revoke being blocked. v2 envelopes keep opening. A record is as closed as its weakest envelope: once every reader of a record has published a key, the owner's next save re-keys the record and wraps the new key for all; until then the record stays as it is. A collaborator's save leaves the envelopes as the owner left them.
+- **A passkey registered by an earlier release holds the private key alone, so it has no root.** It still signs in, classically: it publishes no ML-KEM key, receives v2 envelopes, seals its own in v2 — a reader who published an ML-KEM key still gets v3 — and writes v3 fields. A v3 or v4 envelope or a v4 field reaching it stays closed, and where the engine raises (`put`, `grant`, `revoke`, a v4 field) the error names the way out — sign in with the phrase once and protect the passkey again. The same goes for an identity known only by a raw private key; the Fallback Server publishes no key to encrypt to.
+- **`db.sm.acls.revoke` refuses the owner's own address.** An owner's permissions are not revocable: its envelope is the one every later `grant`, `revoke` and save opens.
+- **`db.sm.acls.grant` and `revoke` take a collaborator's address in lower or upper case**, as `assignRole` does, and store it in EIP-55, the form the gate compares. `grant` refuses text that is not an address.
+- **ML-KEM comes from `@noble/post-quantum` 0.8.0**, inside `sm.min.js`: 5.6 KB gzipped, and there is no further file to serve, precache or fetch.
+- **A lighter, faster Security Manager, without ethers**: `sm.min.js` drops from 203 KB in 0.38.1 to 127 KB with ML-KEM inside (76 → 48 KB gzipped), and verifying a signature takes about 20 % less time.
+- **Every peer reads the same signatures**: the browser, the Fallback Server and the native peer take a signature only in the form all of them write — `0x` and 130 lowercase hex digits, low `s`, `v` 27 or 28.
+- **Signatures stay classical** (ECDSA secp256k1), `kemSig` with them: identity and authorization are not post-quantum. v3 and v4 keep recorded data closed to a passive adversary; one able to forge signatures could publish an ML-KEM key of their own for a reader.
+
+### Fixed
+
+- **An entry a sender can forge drops alone, and the rest of its batch still applies**: `null`, an op whose kind or node is not text, a superadmin grant whose address is not text.
+- **A user promoted before their first sign-in could be left without published keys**: the superadmin's decision arriving after the sign-in replaced the user node without `pub`, and such a user could not be granted read access. The session now republishes its keys whenever its node arrives without them, and stops when it signs out.
+
 ## [0.38.1] - 2026-12-13
 
 ### Fixed

@@ -2,10 +2,10 @@
   "meta": {
     "generator": "tools/extract-envelope.mjs",
     "reference": {
-      "genosdb": "60864321529a2adf89f59caae71eb34aa9dad357",
-      "genossrv": "8cead02e476eaedd06c4ae074fe88e7d9facf178"
+      "genosdb": "4956822ed0b92c896fcec6052540bfba88754d7b",
+      "genossrv": "3740e2be9e7cbcf0048a4f47bb01ef39fcf5f851"
     },
-    "notes": "Envelopes EXECUTED from the browser SSM with fixed private keys and a fixed CEK (genosdb 0.36.0, format v2). Ephemeral keys and IVs are one real run's randomness: conformance validates by UNWRAPPING with the given keys, never by re-generating. The wrapping key is HKDF-SHA-256(ikm = x-coordinate of the ECDH point, salt = empty, info = \"genosdb/envelope/v2\" ‖ ephemeral compressed pub ‖ reader compressed pub); AES-256-GCM with the 16-byte tag appended, 12-byte IV, no AAD; content = msgpack → deflate → AES-GCM. An envelope whose v is not 2 is refused."
+    "notes": "Envelopes EXECUTED from the browser SSM with fixed private keys and a fixed CEK (genosdb 0.36.0, format v2). Ephemeral keys and IVs are one real run's randomness: conformance validates by UNWRAPPING with the given keys, never by re-generating. The wrapping key is HKDF-SHA-256(ikm = x-coordinate of the ECDH point, salt = empty, info = \"genosdb/envelope/v2\" ‖ ephemeral compressed pub ‖ reader compressed pub); AES-256-GCM with the 16-byte tag appended, 12-byte IV, no AAD; content = msgpack → deflate → AES-GCM. An envelope whose v is not 2, 3 or 4 is refused."
   },
   "ownerMnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
   "readerMnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
@@ -21,21 +21,21 @@
     "n": 7
   },
   "sealed": {
-    "iv": "0x9cb5ef0db49a56269e11aaca",
-    "encrypted": "0x863af8e28321b8f2c2600bca104c157470f7c4b4fa4617181ef99d36977c8c23fe17b80c415ce115cbfe"
+    "iv": "0xf9ed90e48ce2c089c81a8436",
+    "encrypted": "0xbdb2ad2f974eec46add5229b009f78f09b2e666fab6944d4ba8d73be51aa7c3ed028d4b371f64911028e"
   },
   "envelopeForOwner": {
     "v": 2,
-    "p": "0x02592f91c327b630afc70d139ffea37084a50d83f5dc19d8e1fc9fd34ecdf0171a",
-    "i": "0x40b0446818d47b9acc862613",
-    "c": "0xcb401af5e04521b1f8c90394945343aad64b297b51347c352b1fb9d7e6c42b2df2980e4fde262cdd4f21e6fb019241ac",
+    "p": "0x02f80c3d9f2301b66ead06654c999838fe68b6adf56bd9d7868048b9a1e11e6122",
+    "i": "0x0f538a9c7b6f4eb36c146ab9",
+    "c": "0x51b99d3689e84559ebfe5b31b8a512a5d5a034b52e7b37b0e26900823a29e98c59ac25f3bbc02d199b3796e66f55f544",
     "r": "0x0237b0bb7a8288d38ed49a524b5dc98cff3eb5ca824c9f9dc0dfdb3d9cd600f299"
   },
   "envelopeForReader": {
     "v": 2,
-    "p": "0x0216f334788610f2a305fd94f6ce985b2fd80eb2a65ffcf2e01f9e83b846e4ab0f",
-    "i": "0xf0b95a1e2f18cc212850a7bb",
-    "c": "0xb2f843b0dd30aa6b150c820f5ea0f4347d8f8ba95cd2fb6c73189485e711025b54029bf5428e5717788635a03fff8db3",
+    "p": "0x0245ba1505c660fb15e921abb81379094745536c27ab60127b97269c5cd615914a",
+    "i": "0xf7b4c13aae598f91772e85c7",
+    "c": "0xfc7c7a532d5087d5e8fdf82fdcac429afcc88a5f7fa495f5da4ac10e3341825221c1964e93104b1df50c2ebdd8dd1170",
     "r": "0x0338f04e283c453f6c5c28f5291f12540ae5e27c2fd1a863f2596d8fbd99d24fde"
   },
   "dhSharedPointExample_owner_x_reader": "0x044df40022a106c78d3e06b10b4870a57e8d932a4189ebe4194fbb8a087621ea854244616f0691a7f21bb36eed1de3af124e882619c391f77bb0865af3648b92e2",

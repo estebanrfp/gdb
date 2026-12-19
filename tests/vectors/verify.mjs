@@ -3,26 +3,31 @@
  * GenosDB conformance vectors — an independent verifier.
  *
  * Proves spec ⇔ vectors: every value in this folder is re-derived from CRYPTOGRAPHY.md alone,
- * with WebCrypto (HKDF, AES-GCM), @noble/curves (secp256k1), @noble/hashes (keccak-256) and
+ * with WebCrypto (HKDF, AES-GCM), @noble/curves (secp256k1), @noble/hashes (keccak-256),
+ * @noble/post-quantum (ML-KEM-768, FIPS 203) and
  * node:zlib; MessagePack is read here from its specification — no GenosDB code, no ethers. The vectors themselves were
  * produced by executing the reference engine with public test keys; meta.json pins the SHA-256
  * of the dist/ files it ran beside, so the bundle you hold can be bound to them.
  *
  * Run:  node tests/vectors/verify.mjs [--dist <dir>]      (Node 20 or later)
- *       after `npm install` in a clone, or with `@noble/curves` and `@noble/hashes`
- *       installed beside this folder. `--dist` points at an extracted tarball's dist/
+ *       after `npm install` in a clone, or with `@noble/curves`, `@noble/hashes` and
+ *       `@noble/post-quantum` installed beside this folder. `--dist` points at an extracted tarball's dist/
  *       (default: ../../dist). One line per check; exit code 1 on any difference.
  *
- * Sections replayed: §3.2 §4.1 §4.3 §4.4 §5.1 §5.2 §6.1 §6.5 §7.2 §7.3 §7.5 §13. Not replayed here:
- * §3.1 (phrase → key; tests/vectors/verify.html proves it through the bundle) and §6.2 (no vector).
+ * Sections replayed: §3.2 §3.3 §4.1 §4.3 §4.4 §5.1 §5.2 §6.1 §6.5 §7.2 §7.3 §7.5 §7.6 §13, and the
+ * harvest-now-decrypt-later claim of §7.6: from the private key alone — what a quantum adversary
+ * recovers from any public key — neither envelope (v3, v4) nor the v4 field opens. Not replayed here:
+ * the private key's BIP-32 path from the seed (§3.1; tests/vectors/verify.html proves phrase → key
+ * through the bundle) and §6.2 (no vector).
  */
 import { existsSync, readFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { inflateSync } from "node:zlib"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { secp256k1 } from "@noble/curves/secp256k1"
-import { keccak_256 } from "@noble/hashes/sha3"
+import { secp256k1 } from "@noble/curves/secp256k1.js"
+import { keccak_256 } from "@noble/hashes/sha3.js"
+import { ml_kem768 } from "@noble/post-quantum/ml-kem.js"
 
 const DIR = dirname(fileURLToPath(import.meta.url))
 const distArg = process.argv.indexOf("--dist")
@@ -49,24 +54,24 @@ const eq = (a, b) => canonical(a) === canonical(b)
 
 // §3.2 — address = EIP55(last 20 bytes of keccak256(uncompressed public key without 0x04)).
 const eip55 = (lower40) => { const h = hex(keccak_256(utf8(lower40))).slice(2); return `0x${[...lower40].map((c, i) => parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join("")}` }
-const parseAddress = (a) => { if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new Error("not an address"); const n = eip55(a.slice(2).toLowerCase()); if (a !== a.toLowerCase() && a !== a.toUpperCase().replace("0X", "0x") && a !== n) throw new Error("bad checksum"); return n }
-const addressOf = (pub) => eip55(hex(keccak_256(secp256k1.ProjectivePoint.fromHex(pub).toRawBytes(false).slice(1)).slice(-20)).slice(2))
+const addressOf = (pub) => eip55(hex(keccak_256(secp256k1.Point.fromBytes(pub).toBytes(false).slice(1)).slice(-20)).slice(2))
 
 // §4.3 — EIP-191 digest; deterministic ECDSA (RFC 6979, low s), 65 bytes r ‖ s ‖ v with v ∈ {27, 28}.
 const eip191 = (message) => keccak_256(cat(utf8(`\x19Ethereum Signed Message:\n${message.length}`), message))
-const sign = (digest, privHex) => { const s = secp256k1.sign(digest, bytes(privHex), { lowS: true }); return hex(cat(s.toCompactRawBytes(), Uint8Array.of(27 + s.recovery))) }
-const recover = (digest, sigHex) => { try { const s = bytes(sigHex); return addressOf(secp256k1.Signature.fromCompact(s.slice(0, 64)).addRecoveryBit(s[64] - 27).recoverPublicKey(digest).toRawBytes(false)) } catch (e) { return `unrecoverable: ${e.message}` } }
+const sign = (digest, privHex) => { const s = secp256k1.sign(digest, bytes(privHex), { prehash: false, lowS: true, format: "recovered" }); return hex(cat(s.slice(1), Uint8Array.of(27 + s[0]))) }
+// §5.1 — a verifier reads that one form only: 0x and 130 lowercase hex digits, s ≤ n/2, v 27 or 28.
+const recover = (digest, sigHex) => { try { if (!/^0x[0-9a-f]{128}1[bc]$/.test(sigHex)) throw new Error("not the one form"); const s = secp256k1.Signature.fromBytes(bytes(sigHex).slice(0, 64), "compact"); if (s.hasHighS()) throw new Error("s above n/2"); return addressOf(s.addRecoveryBit(sigHex.endsWith("c") ? 1 : 0).recoverPublicKey(digest).toBytes(false)) } catch (e) { return `unrecoverable: ${e.message}` } }
 const signedForm = (obj) => eip191(utf8(canonical(obj)))
 
 // §4.2 / §5.1 — the signed payload is the operation without signature, originEthAddress and base, with originUser inside.
+// Both addresses are compared as text, never parsed: the signer writes the EIP-55 address its signature recovers.
 const signedPayload = ({ signature, originEthAddress, base, ...rest }) => rest
 const verifyOp = (op) => {
   if (!op?.signature || !op?.originEthAddress || !op?.originUser) return { ok: false, reason: "missing-fields" }
-  let normalized
-  try { normalized = parseAddress(op.originEthAddress); if (parseAddress(op.originUser) !== normalized) return { ok: false, reason: "address-mismatch" } } catch { return { ok: false, reason: "invalid-address" } }
-  if (recover(signedForm(signedPayload(op)), op.signature) !== normalized) return { ok: false, reason: "invalid-signature" }
+  if (op.originUser !== op.originEthAddress) return { ok: false, reason: "address-mismatch" }
+  if (recover(signedForm(signedPayload(op)), op.signature) !== op.originEthAddress) return { ok: false, reason: "invalid-signature" }
   const { originUser, ...payload } = signedPayload(op)
-  return { ok: true, normalizedOriginEthAddress: normalized, payload: op.base === undefined ? payload : { ...payload, base: op.base } }
+  return { ok: true, normalizedOriginEthAddress: op.originEthAddress, payload: op.base === undefined ? payload : { ...payload, base: op.base } }
 }
 const CONTAINERS = new Set(["sync", "deltaSync", "fullStateSync"]) // §5.2
 
@@ -127,8 +132,25 @@ const unwrap = async (privHex, env, myPubHex) => { // §7.3: ikm = x-coordinate 
   const shared = secp256k1.getSharedSecret(bytes(privHex), bytes(env.p), true).slice(1, 33)
   return hex(await gcmOpen(await hkdfKey(shared, cat(utf8("genosdb/envelope/v2"), bytes(env.p), bytes(myPubHex))), env.i, env.c))
 }
-const selfKey = (privHex) => hkdfKey(bytes(privHex), utf8("genosdb/self-encrypt/v3"), true) // §7.5
-const selfDecrypt = async (key, text) => { const { iv, encrypted, type } = JSON.parse(text); if (type !== "aes-gcm-self-ssm-v3") throw new Error("unsupported type"); if (!iv || !encrypted) throw new Error("missing fields"); return openSealed(key, iv, encrypted) }
+// §3.3 / §7.6 — the ML-KEM-768 key, its proof, and the hybrid envelope.
+const sha256 = (u8) => new Uint8Array(createHash("sha256").update(u8).digest())
+const hkdfBits = async (ikm, info, bits) => new Uint8Array(await subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info }, await subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), bits))
+// §3.3: the BIP-39 seed of the phrase, the post-quantum root, and the ML-KEM keypair of a root.
+const bip39Seed = async (phrase) => new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt: utf8("mnemonic"), iterations: 2048 }, await subtle.importKey("raw", utf8(phrase.normalize("NFKD")), "PBKDF2", false, ["deriveBits"]), 512))
+const pqRootOf = (seed) => hkdfBits(seed, utf8("genosdb/pq-root/v1"), 256)
+const kemKeys = async (root) => ml_kem768.keygen(await hkdfBits(root, utf8("genosdb/kem/v1"), 512))
+const kemStatement = (kem) => cat(utf8("genosdb/kem/v1"), sha256(kem)) // 14 + 32 bytes, signed as EIP-191 (§4.3)
+// A kem is used only if its owner signed it and it passes FIPS 203's modulus check (§7.2), which encapsulate enforces.
+const kemTrusted = ({ kem, kemSig }, address) => { try { const k = bytes(kem); return k.length === 1184 && recover(eip191(kemStatement(k)), kemSig) === address && !!ml_kem768.encapsulate(k) } catch { return false } }
+const v3Kek = async (x, ss, p, r, k, usage) => subtle.importKey("raw", await hkdfBits(cat(x, ss), cat(utf8("genosdb/envelope/v3"), bytes(p), bytes(r), sha256(k)), 256), "AES-GCM", false, [usage])
+const unwrapV3 = async (privHex, dk, env, myPubHex) => {
+  if (env.v !== 3) throw new Error("not a v3 envelope")
+  const k = bytes(env.k); if (k.length !== 1088) throw new Error("malformed ML-KEM ciphertext")
+  const x = secp256k1.getSharedSecret(bytes(privHex), bytes(env.p), true).slice(1, 33)
+  return hex(await gcmOpen(await v3Kek(x, ml_kem768.decapsulate(k, dk), env.p, myPubHex, k, "decrypt"), env.i, env.c))
+}
+const selfKey = (privHex) => hkdfKey(bytes(privHex), utf8("genosdb/self-encrypt/v3"), true) // §7.5, format v3
+const selfDecrypt = async (key, text, type = "aes-gcm-self-ssm-v3") => { const f = JSON.parse(text); if (f.type !== type) throw new Error("unsupported type"); if (!f.iv || !f.encrypted) throw new Error("missing fields"); return openSealed(key, f.iv, f.encrypted) }
 
 // ── sm.json: identity, canonical forms, signatures, verification ──
 const sm = load("sm.json")
@@ -149,7 +171,7 @@ for (const c of sm.verify) check(`sm.json · verify · ${c.name} (§5.1)`, eq(ve
 const sp = load("sm-protocol.json")
 for (const c of sp.sign) c.expected.forEach((op, i) => {
   const input = c.input[i]
-  if (CONTAINERS.has(op.type) || input.signature) check(`sm-protocol.json · sign · ${c.name}[${i}] passes through untouched (§5.2)`, eq(op, input) && (CONTAINERS.has(op.type) ? !op.signature : recover(signedForm(signedPayload(op)), op.signature) === parseAddress(op.originEthAddress)))
+  if (CONTAINERS.has(op.type) || input.signature) check(`sm-protocol.json · sign · ${c.name}[${i}] passes through untouched (§5.2)`, eq(op, input) && (CONTAINERS.has(op.type) ? !op.signature : recover(signedForm(signedPayload(op)), op.signature) === op.originEthAddress))
   else check(`sm-protocol.json · sign · ${c.name}[${i}] signed by ${c.key} byte-exact (§4.3)`, op.originUser === sp.addresses[c.key] && op.originEthAddress === op.originUser && sign(signedForm(signedPayload(op)), sp.keys[c.key]) === op.signature && eq({ ...input, originUser: op.originUser, originEthAddress: op.originUser, signature: op.signature }, op))
 })
 const sv = sp.signed_value, env = { kind: "app", from: sp.addresses.A, at: sv.at_ms, value: sv.value }
@@ -174,6 +196,62 @@ check("envelope-encryption.json · reader unwraps the CEK (§7.3)", await attemp
 const cekKey = await subtle.importKey("raw", bytes(ee.cek), "AES-GCM", false, ["decrypt"])
 check("envelope-encryption.json · the sealed record opens to the plaintext (§7.2)", eq(await attempt(() => openSealed(cekKey, ee.sealed.iv, ee.sealed.encrypted)), ee.plaintext))
 check("envelope-encryption.json · an envelope without v is refused with its reason (§7.3)", await unwrap(ee.readerPriv, { ...ee.envelopeForReader, v: undefined }, ee.readerPub).then(() => false, (e) => e.message === ee.refused.anEnvelopeWithoutVersion))
+
+// ── pq-envelope.json: the post-quantum root, the ML-KEM key, the hybrid envelope, self-only v4 ──
+const pq = load("pq-envelope.json")
+const roots = {}
+for (const [who, phrase, priv] of [["owner", pq.ownerMnemonic, pq.ownerPriv], ["reader", pq.readerMnemonic, pq.readerPriv]]) {
+  const c = pq.kem[who], seed = await bip39Seed(phrase), root = (roots[who] = await pqRootOf(seed)), { publicKey } = await kemKeys(root)
+  check(`pq-envelope.json · ${who} seed is the phrase's BIP-39 seed (§3.1)`, hex(seed) === c.seed)
+  check(`pq-envelope.json · ${who} pqRoot derived from the seed (§3.3)`, hex(root) === c.pqRoot)
+  check(`pq-envelope.json · ${who} kem derived from the root (§3.3)`, hex(publicKey) === c.kem && hex(sha256(publicKey)) === c.kemSha256)
+  check(`pq-envelope.json · ${who} kemSig re-signed byte-exact (§3.3)`, sign(eip191(kemStatement(publicKey)), priv) === c.kemSig)
+  check(`pq-envelope.json · ${who} kemSig recovers to the address (§3.3)`, kemTrusted(c, c.address))
+}
+const env3 = pq.envelopeV3ForReader, readerPub = hex(secp256k1.getPublicKey(bytes(pq.readerPriv), true)), readerDk = (await kemKeys(roots.reader)).secretKey
+{
+  const rnd = pq.randomness
+  const { cipherText, sharedSecret } = ml_kem768.encapsulate(bytes(pq.kem.reader.kem), bytes(rnd.encapsulationMessage))
+  const p = hex(secp256k1.getPublicKey(bytes(rnd.ephemeralPriv), true))
+  const x = secp256k1.getSharedSecret(bytes(rnd.ephemeralPriv), bytes(readerPub), true).slice(1, 33)
+  const kek = await v3Kek(x, sharedSecret, p, readerPub, cipherText, "encrypt")
+  const c = hex(new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: bytes(rnd.iv) }, kek, bytes(pq.cek))))
+  check("pq-envelope.json · v3 envelope re-derived byte-exact (§7.6)", eq(env3, { v: 3, p, k: hex(cipherText), i: rnd.iv, c, r: readerPub }), canonical(env3))
+  check("pq-envelope.json · reader unwraps the v3 envelope with its root's key (§7.6)", await attempt(() => unwrapV3(pq.readerPriv, readerDk, env3, readerPub)) === pq.cek)
+  check("pq-envelope.json · a v3 envelope does not open as v2 (§7.6)", await throws(() => unwrap(pq.readerPriv, env3, readerPub)))
+  const readerAddr = pq.kem.reader.address
+  for (const [name, c] of Object.entries(pq.refused).filter(([k]) => k !== "note"))
+    check(`pq-envelope.json · refuse · ${name}: kem not trusted, v2 sealed instead (§3.3, §7.6)`, !kemTrusted(c.input, readerAddr) && (recover(eip191(kemStatement(bytes(c.input.kem))), c.input.kemSig) === readerAddr) === (name === "badModulusSignedByReader") && eq(c.envelope, { v: 2, p, i: rnd.iv, c: c.envelope.c, r: readerPub }) && await attempt(() => unwrap(pq.readerPriv, c.envelope, readerPub)) === pq.cek)
+}
+// §7.6: the owner's own envelope (v4) — no public key, a key of the root.
+const env4 = pq.envelopeV4ForOwner, ownerPub = hex(secp256k1.getPublicKey(bytes(pq.ownerPriv), true))
+const v4Kek = async (ikm, usage) => subtle.importKey("raw", await hkdfBits(ikm, cat(utf8("genosdb/envelope/v4"), bytes(ownerPub)), 256), "AES-GCM", false, [usage])
+check("pq-envelope.json · v4 envelope re-derived byte-exact (§7.6)", eq(env4, { v: 4, i: pq.randomness.iv, c: hex(new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: bytes(pq.randomness.iv) }, await v4Kek(roots.owner, "encrypt"), bytes(pq.cek)))), r: ownerPub }), canonical(env4))
+check("pq-envelope.json · the owner unwraps its v4 envelope with its root (§7.6)", await attempt(async () => hex(await gcmOpen(await v4Kek(roots.owner, "decrypt"), env4.i, env4.c))) === pq.cek)
+
+const sv4 = pq.selfV4, selfKeyV4 = await hkdfKey(roots.owner, utf8("genosdb/self-encrypt/v4"), true)
+check("pq-envelope.json · selfV4 · the derived key is byte-exact (§7.5)", hex(new Uint8Array(await subtle.exportKey("raw", selfKeyV4))) === sv4.derivedKey && sv4.info === "genosdb/self-encrypt/v4" && sv4.salt === "" && sv4.address === pq.kem.owner.address)
+for (const c of sv4.decryptable) check(`pq-envelope.json · selfV4 · decrypt · ${c.label} (§7.5)`, c.type === "aes-gcm-self-ssm-v4" && eq(await attempt(() => selfDecrypt(selfKeyV4, c.encrypted_string, c.type)), c.plaintext))
+for (const c of sv4.rejects) check(`pq-envelope.json · selfV4 · refuse · ${c.label} (§7.5)`, c.rejected === true && (await throws(() => selfDecrypt(selfKeyV4, c.input, "aes-gcm-self-ssm-v4"))))
+
+// ── Harvest now, decrypt later (§7.6): a quantum adversary turns any public key — r in every envelope,
+// pub, a signature — into its private key. The oracle is simulated with the vectors' keys, checked to be
+// those public keys' discrete logs; whatever is derived from the private key alone, nothing opens, while
+// the root, which the phrase alone yields, opens both (the control).
+{
+  const shor = pq.readerPriv, owner = pq.ownerPriv, field = sv4.decryptable[0]
+  check("shor · the oracle's key is the discrete log of the envelope's r (§7.6)", hex(secp256k1.getPublicKey(bytes(shor), true)) === env3.r)
+  const fromKey = [await kemKeys(bytes(shor)), await kemKeys(await pqRootOf(bytes(shor)))]
+  check("shor · no ML-KEM key derived from the private key is the published one (§3.3)", fromKey.every((k) => hex(k.publicKey) !== pq.kem.reader.kem))
+  for (const [i, k] of fromKey.entries()) check(`shor · the v3 envelope does not open from the private key alone (${["kem from the key", "root from the key"][i]}) (§7.6)`, await throws(() => unwrapV3(shor, k.secretKey, env3, env3.r)))
+  check("shor · control: the reader's root opens it (§7.6)", await attempt(() => unwrapV3(shor, readerDk, env3, env3.r)) === pq.cek)
+  for (const [label, ikm] of [["the key as the root", bytes(owner)], ["root from the key", await pqRootOf(bytes(owner))]])
+    check(`shor · the v4 envelope does not open from the private key alone (${label}) (§7.6)`, await throws(async () => gcmOpen(await v4Kek(ikm, "decrypt"), env4.i, env4.c)))
+  check("shor · the oracle's key is the discrete log of the author's address (§7.5)", addressOf(secp256k1.getPublicKey(bytes(owner), false)) === sv4.address)
+  for (const [label, info, ikm] of [["v4 info on the key", "genosdb/self-encrypt/v4", bytes(owner)], ["v3 info on the key", "genosdb/self-encrypt/v3", bytes(owner)], ["root from the key", "genosdb/self-encrypt/v4", await pqRootOf(bytes(owner))]])
+    check(`shor · the v4 field does not open from the private key alone (${label}) (§7.5)`, await throws(async () => selfDecrypt(await hkdfKey(ikm, utf8(info)), field.encrypted_string, field.type)))
+  check("shor · control: the author's root opens it (§7.5)", eq(await attempt(() => selfDecrypt(selfKeyV4, field.encrypted_string, field.type)), field.plaintext))
+}
 
 // ── sm-payload.json: self-only fields ──
 const pl = load("sm-payload.json")
