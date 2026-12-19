@@ -70,8 +70,9 @@ typedef void (*GdbVideoFrameCallback)(const char* peer_id, int width, int height
  *   A top-level relayUrls wins over rtc's; with no rtc key the replica is
  *   local-only (the browser's no-rtc mode). password optional.
  *   "sm" carries the browser's Security Manager block, its own key names:
- *     {"privateKey":"<BIP-39 phrase or 0x key>","superAdmins":["0x..."],
- *      "acls":true,"customRoles":{...},"governanceRules":[...]}
+ *     {"privateKey":"<BIP-39 phrase, 0x key, or 0x key and root>",
+ *      "superAdmins":["0x..."],"acls":true,"customRoles":{...},
+ *      "governanceRules":[...]}
  *   Writes are then signed, incoming ops verified against the constitution,
  *   and governance (when rules are given) runs for the handle's lifetime.
  *   "storage":{"sqlite":"<path>"} persists the replica (GenosSRV's own
@@ -241,7 +242,8 @@ char* gdb_assign_role(GdbHandle* h, const char* address, const char* role,
                       const char* expires_at);
 
 /* new Wallet(phrase).address — the identity's checksummed address, without
- * opening anything. Accepts a BIP-39 phrase or a 0x key. Caller frees. */
+ * opening anything. Accepts a BIP-39 phrase, a 0x key, or a 0x key and root. Caller
+ * frees. */
 char* gdb_sm_address(const char* private_key);
 
 /* db.sm.encryptDataForCurrentUser(value) — returns the envelope as the
@@ -265,7 +267,8 @@ char* gdb_sm_verify(const char* envelope_json, long long max_age_ms);
 
 /* db.sm.decryptDataForCurrentUser(secret) — the plain value, or NULL with
  * an EMPTY last error when the envelope is someone else's (sealed, not an
- * error). Caller frees. */
+ * error). One of this identity's own sealed under the root the session
+ * lacks is NULL with the way out in the last error. Caller frees. */
 char* gdb_sm_decrypt(GdbHandle* h, const char* secret_json);
 
 /* ── The identity lifecycle (webauthn.html's flow, native names) ─────────
@@ -280,14 +283,18 @@ char* gdb_sm_decrypt(GdbHandle* h, const char* secret_json);
 char* gdb_sm_generate(void);
 
 /* protectCurrentIdentityWithWebAuthn, natively: store the identity (BIP-39
- * phrase or 0x key) under service/account. passphrase nullable — with one,
- * the key is encrypted BEFORE it reaches the store. */
+ * phrase, 0x key, or 0x key and root; a phrase is kept as its key and root) under
+ * service/account. passphrase nullable — with one, the secret is encrypted
+ * BEFORE it reaches the store. */
 int gdb_vault_protect(const char* service, const char* account,
                       const char* private_key, const char* passphrase);
 
 /* loginCurrentUserWithWebAuthn, natively: {"address","privateKey"} — hand
- * privateKey to gdb_open's sm block. NULL + error on wrong/missing
- * passphrase. Caller frees. */
+ * privateKey to gdb_open's sm block: the 0x key, followed by the
+ * post-quantum root of an identity that came from a phrase. An entry
+ * stored before 0.39.0 holds the key alone: ask for the phrase once and
+ * call gdb_vault_protect again. NULL + error on wrong/missing passphrase.
+ * Caller frees. */
 char* gdb_vault_unlock(const char* service, const char* account,
                        const char* passphrase);
 

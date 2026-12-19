@@ -259,7 +259,7 @@ address as written.
 The identity is fixed per handle — the `sm` block of the open cfg names
 it, and a session change is a new handle: the browser's `login` /
 `clearSecurity` are session UI, which a native process does not have.
-`gdb_sm_address` is `new Wallet(phrase).address` — validate an identity
+`gdb_sm_address` is the address the browser derives from the same phrase — validate an identity
 before opening. The identity LIFECYCLE — webauthn.html's flow — is the
 `gdb_sm_generate` + `gdb_vault_*` family: generate mints a new identity
 (mnemonic shown once), the vault stores it in the OS credential store

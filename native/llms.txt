@@ -4,8 +4,8 @@
 > Kotlin / Python bindings) that join the same P2P rooms as GenosDB browser
 > apps — same protocol, same CRDT sync, same Cellular Mesh — verified
 > wire-compatible against the browser bundle. Closed-source engine, open
-> contracts and examples. This folder describes GenosDB Native 0.1.0,
-> paired with genosdb 0.38.1. Binaries, for macOS (Apple Silicon, Intel)
+> contracts and examples. This folder describes GenosDB Native 0.2.0,
+> paired with genosdb 0.39.0. Binaries, for macOS (Apple Silicon, Intel)
 > and Linux x86_64: https://github.com/estebanrfp/gdb/releases/latest
 
 A native peer is an independent implementation, not a web view. To build "a

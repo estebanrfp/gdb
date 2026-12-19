@@ -4,8 +4,8 @@ This folder is the resource for building *real native applications* that
 interoperate, on the wire, with GenosDB applications running in the browser.
 Same rooms, same sync, same mesh — a native process is simply another peer.
 
-**This folder describes GenosDB Native 0.1.0**, compatible with `genosdb`
-0.38.1 (the browser library), GenosSRV 0.12.4 and GenosRTC 0.31.4. Native
+**This folder describes GenosDB Native 0.2.0**, compatible with `genosdb`
+0.39.0 (the browser library), GenosSRV 0.12.5 and GenosRTC 0.31.4. Native
 is numbered on its own line, not the engine's; the
 [compatibility matrix](docs/compatibility.md) has every pairing.
 

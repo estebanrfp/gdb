@@ -14,6 +14,7 @@ browser version it pairs with.
 | Native | `genosdb` (npm) | GenosSRV | GenosRTC | Notes |
 |---|---|---|---|---|
 | 0.1.0 | 0.38.1 | 0.12.4 | 0.31.4 | genosdb 0.38 writes the same bytes as 0.37, and a `deltaSync` whose `operations` is not a plain array is ignored, as GenosSRV 0.12.4 does; `db.scope` (genosdb 0.37) — a replica in parts of the graph, one room per value; a difference that comes back is answered with everything; the genosdb 0.36 key derivations and containers (HKDF, versioned formats); the genosdb 0.36.1 authorship gate and governance; Cellular Mesh topology (epoch-sealed). The loser's rescue (genosdb 0.34) is browser behaviour: a native peer applies the rescued write by the clock and performs none |
+| 0.2.0 | 0.39.0 | 0.12.5 | 0.31.4 | Post-quantum key envelopes, as genosdb 0.39: v3 (ECDH secp256k1 + ML-KEM-768) for each reader with a published ML-KEM key and v4 for the owner, keys derived from the recovery phrase; one form of signature and address on the wire; `grant` and `revoke` read a collaborator's address as `assignRole` does. Native 0.1.0 opens neither v3 nor v4: update a room's native peers along with its browsers. |
 
 The matrix grows one row per native release. A row means: every capability
 marked ✓ in the [capabilities matrix](capabilities.md) has been verified
