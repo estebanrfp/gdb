@@ -21,6 +21,17 @@ Any peer may run modified code, and the network — relays, superpeers, other pe
 
 What the model leaves open inside those bounds, by design: a signature is valid in every room that authorizes that address, so two rooms that share a superadmin share its authority — rooms that must stay isolated carry distinct constitutions. A tombstone lives only in the operation window, so state older than it can return through a laggard's full state. A room opened without `sm` has no gate at all. Among authorized writers last-write-wins decides; a clock more than two hours ahead of the receiver's applies nothing and moves no clock until the receiver's own time reaches it. The signaling layer authenticates nothing: a hostile relay or peer can deny discovery or observe metadata, never forge data. And a signed but unauthorized operation costs each receiver one signature recovery before it is refused.
 
+## Network access
+
+With `rtc` enabled, the engine connects to:
+
+- **The relay list** — [`relays.json`](relays.json), a JSON list of `wss://` relay addresses published in this repository and served by the jsDelivr CDN. It is used when no `relayUrls` is given, and the last copy received is kept in `localStorage`.
+- **Signaling relays** — WebSocket connections to the relays of that list, or to those in `relayUrls`.
+- **STUN and TURN** — public STUN servers (Google and Cloudflare) so each peer can learn its own address, plus any TURN server given in `turnConfig`.
+- **Peers** — direct WebRTC connections to the other peers of the room.
+
+The [Fallback Server](docs/genosdb-fallback-server.md) uses the same transport, with `GDB_RELAY_URLS` in the place of `relayUrls`.
+
 ## Verified guarantees
 
 Each guarantee is pinned by a conformance test run against the built engine, in real browsers over real WebRTC. Status as of 0.39.0.

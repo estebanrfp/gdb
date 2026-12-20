@@ -31,9 +31,9 @@ Unlike traditional WebRTC implementations that rely on a custom, centralized Web
 -   **Function**: The signaling layer is responsible for the "handshake" process where peers discover each other and exchange the necessary metadata (like network addresses and media capabilities) to establish a direct connection.
 -   **Relay Selection Mechanism**: GenosRTC employs a non-blocking strategy: it connects to every configured relay in parallel and treats each one independently.
 
-    1.  **Developer-Provided or Built-in Relays (Instant Connection)**: The initial connection is always immediate.
+    1.  **Developer-Provided or Published Relays**: The relay set comes from one of two places.
         -   **Developer Control (Highest Priority)**: Developers can pass a `relayUrls` array during GDB initialization (e.g., `gdb('dbName', { rtc: { relayUrls: [...] } })`). GenosRTC will use this custom set of relays. This is ideal for private networks or applications that rely on a curated list of high-performance relays.
-        -   **Default Behavior**: If no custom list is provided, GenosRTC immediately connects to a built-in list of curated relays, each one empirically verified to relay the ephemeral events GenosRTC uses for signaling. This strategy eliminates any network latency for fetching remote lists, guaranteeing the fastest possible application startup.
+        -   **Default Behavior**: If no custom list is provided, GenosRTC downloads the project's published list, [`relays.json`](https://github.com/estebanrfp/gdb/blob/main/relays.json), served by the jsDelivr CDN from the public repository. Every relay on it is empirically verified to relay the ephemeral events GenosRTC uses for signaling, and an update to the list reaches every application at once. The engine starts immediately and joins each relay as the list arrives; the last list received is kept in `localStorage` as a fallback.
 
     2.  **Independent, Non-Blocking Connections**: Every relay connection is established independently — subscription and announcements begin on each relay the moment it connects. A slow or unreachable relay cannot delay or block discovery on the healthy ones, so peers find each other at the speed of the fastest relay.
 
